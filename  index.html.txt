@@ -1,0 +1,90 @@
+
+function createParticles(){
+
+ particles=[];
+ ornaments=[];
+ snow=[];
+ comets=[];
+
+ const total=Math.min(4400,Math.floor(W*H/115));
+
+ const R=treeRadius();
+ const top=treeTop();
+ const bottom=treeBottom();
+
+ for(let i=0;i<total;i++){
+
+  const tree=Math.random()<.66;
+  const z=rand(-1,1);
+
+  const x=rand(-30,W+30);
+  const y=rand(-30,H+30);
+
+  let color;
+  const n=Math.random();
+
+  if(tree){
+   color=n<.60?1:
+         n<.75?0:
+         n<.85?4:
+         n<.93?2:3;
+  }else{
+   color=n<.36?3:
+         n<.60?5:
+         n<.78?4:
+         n<.9?0:1;
+  }
+
+  const v=rand(.015,.99);
+  const angle=rand(0,TAU);
+  const radius=R*(1-v)*Math.sqrt(Math.random());
+
+  const tx=cx()+Math.cos(angle)*radius;
+  const ty=bottom-v*(bottom-top)+
+    Math.sin(angle)*radius*.12;
+
+  particles.push({
+   x,y,z,
+   vx:rand(-10,10),
+   vy:rand(-10,10),
+   tx,ty,
+   tree,
+   color,
+   size:rand(.45,1.65),
+   seed:rand(0,TAU),
+   seed2:rand(0,TAU),
+   speed:rand(.6,2),
+   depth:rand(.5,1.5),
+   vortex:Math.floor(rand(0,5))
+  });
+ }
+
+ // Christmas ornaments
+ for(let i=0;i<40;i++){
+
+  const v=.12+Math.random()*.78;
+  const a=rand(0,TAU);
+  const r=R*(1-v)*.83;
+
+  ornaments.push({
+   x:cx()+Math.cos(a)*r,
+   y:bottom-v*(bottom-top),
+   size:rand(2,4.2),
+   color:i%3===0?2:i%3===1?0:3,
+   phase:rand(0,TAU)
+  });
+ }
+
+ // Snow particles
+ for(let i=0;i<90;i++){
+
+  snow.push({
+   x:rand(0,W),
+   y:rand(0,H),
+   r:rand(.5,1.8),
+   speed:rand(8,28),
+   phase:rand(0,TAU)
+  });
+ }
+
+} // FIX: closes createParticles()
