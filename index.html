@@ -1,795 +1,243 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#020613">
-<title>Infinite Christmas Universe</title>
-
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-
-html,body{
- width:100%;
- height:100%;
- overflow:hidden;
- background:#020613;
-}
-
-canvas{
- position:absolute;
- inset:0;
- width:100%;
- height:100%;
- display:block;
-}
-
-.vignette{
- position:absolute;
- inset:0;
- pointer-events:none;
- background:radial-gradient(
- ellipse at 50% 45%,
- transparent 35%,
- rgba(1,3,14,.2) 75%,
- rgba(0,0,8,.55) 100%
- );
-}
-
-.message{
- position:absolute;
- bottom:11%;
- width:100%;
- text-align:center;
- font-family:"Brush Script MT","URW Chancery L",cursive;
- font-size:clamp(43px,11vw,84px);
- font-style:italic;
- color:#ffe8b5;
- opacity:0;
- transform:translateY(25px);
- text-shadow:
- 0 0 12px #fff0c8,
- 0 0 35px #dba34d,
- 0 0 75px #a76b30;
- pointer-events:none;
-}
-
-.message.show{
- animation:reveal 4s cubic-bezier(.16,1,.3,1) forwards;
-}
-
-@keyframes reveal{
- to{
-  opacity:1;
-  transform:translateY(0);
- }
-}
-
-.caption{
- position:absolute;
- bottom:6%;
- width:100%;
- text-align:center;
- color:#d5d9e8;
- font:9px Arial,sans-serif;
- letter-spacing:6px;
- opacity:0;
- transition:opacity 4s;
-}
-
-.caption.show{opacity:.7}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merry Christmas, Rainy</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #0a1128 0%, #000000 100%);
+            font-family: 'Times New Roman', serif;
+            color: white;
+        }
+        #ui {
+            position: absolute;
+            bottom: 12%;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+        }
+        #ui h1 {
+            font-size: 2.2rem;
+            font-weight: normal;
+            letter-spacing: 2px;
+            margin: 0;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 40px rgba(255, 200, 100, 0.4);
+            background: -webkit-linear-gradient(top, #fff, #f0e6c5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #hint {
+            position: absolute;
+            top: 5%;
+            width: 100%;
+            text-align: center;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 1px;
+            pointer-events: none;
+            animation: breathe 3s infinite alternate;
+        }
+        @keyframes breathe {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+    </style>
 </head>
-
 <body>
-
-<canvas id="c"></canvas>
-<div class="vignette"></div>
-
-<div class="message" id="message">
-Merry Christmas
-</div>
-
-<div class="caption" id="caption">
-LET YOUR DREAMS SHINE
-</div>
-
-<script>
-(()=>{
-"use strict";
-
-const canvas=document.getElementById("c");
-const ctx=canvas.getContext("2d",{alpha:false});
-
-const TAU=Math.PI*2;
-const rand=(a,b)=>a+Math.random()*(b-a);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const lerp=(a,b,t)=>a+(b-a)*t;
-
-let W,H,DPR;
-let elapsed=0,last=0;
-let particles=[];
-let ornaments=[];
-let comets=[];
-let snow=[];
-let running=true;
-
-const COLORS=[
- "255,218,148",
- "25,175,112",
- "220,55,72",
- "135,200,255",
- "255,241,207",
- "183,130,235"
-];
-
-const cx=()=>W*.5;
-const cy=()=>H*.47;
-
-
-// 預製柔和光暈
-const sprites={};
-
-function createSprites(){
-
- for(const c of COLORS){
-
-  const s=document.createElement("canvas");
-  s.width=s.height=64;
-
-  const g=s.getContext("2d");
-  const grad=g.createRadialGradient(32,32,0,32,32,32);
-
-  grad.addColorStop(0,`rgba(${c},.9)`);
-  grad.addColorStop(.15,`rgba(${c},.55)`);
-  grad.addColorStop(.45,`rgba(${c},.12)`);
-  grad.addColorStop(1,`rgba(${c},0)`);
-
-  g.fillStyle=grad;
-  g.fillRect(0,0,64,64);
-
-  sprites[c]=s;
- }
-}
-
-function glow(x,y,r,color,a){
-
- const g=ctx.createRadialGradient(x,y,0,x,y,r);
- g.addColorStop(0,`rgba(${color},${a})`);
- g.addColorStop(.35,`rgba(${color},${a*.25})`);
- g.addColorStop(1,`rgba(${color},0)`);
-
- ctx.fillStyle=g;
- ctx.fillRect(x-r,y-r,r*2,r*2);
-}
-
-
-// 建立全屏粒子宇宙
-function createParticles(){
-
- particles=[];
- ornaments=[];
- snow=[];
- comets=[];
-
- const total=Math.min(
-  6200,
-  Math.floor(W*H/85)
- );
-
- const R=Math.min(W*.34,155);
- const top=H*.19;
- const bottom=H*.75;
-
- for(let i=0;i<total;i++){
-
-  const isTree=Math.random()<.66;
-
-  // 每顆粒子有獨立的三維深度
-  const depth=rand(.35,1.8);
-
-  const x=rand(-20,W+20);
-  const y=rand(-20,H+20);
-
-  // 多個自然渦旋中心
-  const vortex=Math.floor(rand(0,5));
-
-  const colors= Math.random();
-
-  let color;
-
-  if(isTree){
-   color=colors<.59?1:
-         colors<.75?0:
-         colors<.85?4:
-         colors<.93?2:3;
-  }else{
-   color=colors<.38?3:
-         colors<.62?5:
-         colors<.8?4:
-         colors<.9?0:1;
-  }
-
-  // 樹體目標：立體圓錐
-  const v=rand(.015,.99);
-  const angle=rand(0,TAU);
-
-  const radius=R*(1-v)*Math.sqrt(Math.random());
-
-  const tx=cx()+Math.cos(angle)*radius;
-  const ty=bottom-v*(bottom-top);
-
-  // 前後景深造成的微小橫向視差
-  const zOffset=rand(-1,1)*depth;
-
-  particles.push({
-
-   x,y,
-   vx:rand(-9,9),
-   vy:rand(-9,9),
-
-   tx,
-   ty,
-   tree:isTree,
-
-   depth,
-   zOffset,
-
-   color,
-   size:rand(.45,1.7),
-
-   seed:rand(0,TAU),
-   seed2:rand(0,TAU),
-
-   vortex,
-   strength:rand(8,28),
-   speed:rand(.5,1.5)
-  });
- }
-
- // 聖誕球裝飾
- for(let i=0;i<38;i++){
-
-  const v=.12+Math.random()*.78;
-  const a=rand(0,TAU);
-  const r=R*(1-v)*.83;
-
-  ornaments.push({
-   x:cx()+Math.cos(a)*r,
-   y:bottom-v*(bottom-top),
-   size:rand(2,4),
-   color:i%3===0?2:i%3===1?0:3,
-   phase:rand(0,TAU)
-  });
- }
-
- // 雪花
- for(let i=0;i<95;i++){
-
-  snow.push({
-   x:rand(0,W),
-   y:rand(0,H),
-   r:rand(.5,1.8),
-   speed:rand(8,27),
-   phase:rand(0,TAU)
-  });
- }
-}
-
-
-// 自然流動場
-// 不再讓整片銀河像一個剛體旋轉
-function flowField(q,t){
-
- const x=q.x;
- const y=q.y;
-
- let fx=0;
- let fy=0;
-
- // 五個不同的渦旋中心
- const centers=[
-  [W*.2,H*.28],
-  [W*.78,H*.23],
-  [W*.28,H*.72],
-  [W*.78,H*.72],
-  [W*.5,H*.46]
- ];
-
- for(let i=0;i<centers.length;i++){
-
-  const dx=x-centers[i][0];
-  const dy=y-centers[i][1];
-
-  const d2=dx*dx+dy*dy+2500;
-
-  const influence=1/(1+d2/18000);
-
-  const strength=(i%2===0?1:-1)*influence;
-
-  fx+=-dy*strength*.65;
-  fy+= dx*strength*.65;
- }
-
- // 大尺度星雲流動
- fx+=Math.sin(y*.009+t*.22+q.seed)*8;
- fy+=Math.cos(x*.008-t*.19+q.seed2)*7;
-
- // 小尺度隨機擾動
- fx+=Math.sin(t*.7+q.seed2)*4;
- fy+=Math.cos(t*.6+q.seed)*4;
-
- return [fx,fy];
-}
-
-
-// 粒子運動
-function updateParticles(dt,p){
-
- for(const q of particles){
-
-  const [fx,fy]=flowField(q,elapsed);
-
-  if(q.tree){
-
-   // 逐步形成樹體
-   const attraction=p*p*12;
-
-   const targetX=q.tx+Math.sin(
-    elapsed*.65+q.seed
-   )*(1-p)*25+Math.sin(elapsed*.9+q.seed2)*1.8;
-
-   const targetY=q.ty+Math.cos(
-    elapsed*.55+q.seed2
-   )*(1-p)*16+Math.sin(elapsed*.8+q.seed)*1.5;
-
-   q.vx+=(fx*.5+
-     (targetX-q.x)*attraction)*dt;
-
-   q.vy+=(fy*.5+
-     (targetY-q.y)*attraction)*dt;
-
-   // 樹形成後保留微小的自然擾動
-   if(p>.7){
-    q.vx+=Math.sin(elapsed+q.seed)*dt*2;
-    q.vy+=Math.cos(elapsed+q.seed2)*dt*1.5;
-   }
-
-  }else{
-
-   // 非樹粒子繼續在整個宇宙流動
-   q.vx+=fx*dt*.9;
-   q.vy+=fy*dt*.9;
-  }
-
-  // 阻尼
-  const damping=q.tree?.985:.994;
-
-  q.vx*=Math.pow(damping,dt*60);
-  q.vy*=Math.pow(damping,dt*60);
-
-  const maxSpeed=q.tree?90:65;
-
-  const speed=Math.hypot(q.vx,q.vy);
-
-  if(speed>maxSpeed){
-   q.vx=q.vx/speed*maxSpeed;
-   q.vy=q.vy/speed*maxSpeed;
-  }
-
-  q.x+=q.vx*dt;
-  q.y+=q.vy*dt;
-
-  // 粒子越過畫面後從另一側自然進入
-  if(q.x<-30)q.x=W+25;
-  if(q.x>W+30)q.x=-25;
-
-  if(q.y<-30)q.y=H+25;
-  if(q.y>H+30)q.y=-25;
- }
-}
-
-
-// 星雲與空間霧氣
-function drawNebula(){
-
- ctx.save();
- ctx.globalCompositeOperation="screen";
-
- const b=.8+.2*Math.sin(elapsed*.28);
-
- glow(W*.17,H*.22,W*.42,
-  "66,91,185",.15*b);
-
- glow(W*.8,H*.28,W*.4,
-  "126,67,157",.12*b);
-
- glow(W*.3,H*.76,W*.4,
-  "26,125,94",.105*b);
-
- glow(W*.85,H*.75,W*.38,
-  "150,65,84",.09*b);
-
- // 銀河核心
- glow(cx(),cy(),W*.3,
-  "76,112,175",.07*b);
-
- ctx.restore();
-}
-
-
-// 全屏粒子渲染
-function drawParticles(p){
-
- ctx.save();
- ctx.globalCompositeOperation="lighter";
-
- for(let i=0;i<particles.length;i++){
-
-  const q=particles[i];
-
-  // 深度影響大小與亮度
-  const depthScale=.65+q.depth*.3;
-
-  const size=q.size*depthScale;
-
-  const twinkle=.7+.3*Math.sin(
-   elapsed*q.speed+q.seed
-  );
-
-  const c=COLORS[q.color];
-
-  const alpha=q.tree?
-   twinkle:
-   twinkle*.7;
-
-  ctx.globalAlpha=alpha;
-
-  // 粒子本體
-  ctx.beginPath();
-  ctx.arc(q.x,q.y,size,0,TAU);
-
-  ctx.fillStyle=`rgba(${c},1)`;
-  ctx.fill();
-
-  // 遠近不同的光暈
-  if(i%11===0){
-
-   const s=size*(q.tree?5:3.5);
-
-   const img=sprites[c];
-
-   ctx.globalAlpha=alpha*(q.tree?.42:.3);
-
-   ctx.drawImage(
-    img,
-    q.x-s,
-    q.y-s,
-    s*2,
-    s*2
-   );
-  }
-
-  // 少量亮星
-  if(i%145===0){
-
-   ctx.globalAlpha=alpha*.8;
-
-   ctx.strokeStyle=`rgba(${c},.8)`;
-   ctx.lineWidth=.7;
-
-   ctx.beginPath();
-   ctx.moveTo(q.x-4,q.y);
-   ctx.lineTo(q.x+4,q.y);
-   ctx.moveTo(q.x,q.y-4);
-   ctx.lineTo(q.x,q.y+4);
-   ctx.stroke();
-  }
- }
-
- ctx.restore();
-}
-
-
-// 聖誕樹的螺旋燈串
-function drawGarland(p){
-
- if(p<.45)return;
-
- const reveal=clamp((p-.45)/.55,0,1);
-
- const R=Math.min(W*.34,155);
- const top=H*.19;
- const bottom=H*.75;
-
- ctx.save();
- ctx.globalCompositeOperation="lighter";
-
- for(let band=0;band<3;band++){
-
-  ctx.beginPath();
-
-  for(let i=0;i<=220;i++){
-
-   const v=i/220;
-
-   const a=v*TAU*4.5+
-    elapsed*.12+band*TAU/3;
-
-   const r=R*(1-v);
-
-   const x=cx()+Math.cos(a)*r;
-   const y=bottom-v*(bottom-top)+
-    Math.sin(a)*r*.18;
-
-   if(i===0)ctx.moveTo(x,y);
-   else ctx.lineTo(x,y);
-  }
-
-  ctx.strokeStyle=band===0?
-   `rgba(255,209,127,${.8*reveal})`:
-   band===1?
-   `rgba(40,190,115,${.55*reveal})`:
-   `rgba(225,85,90,${.42*reveal})`;
-
-  ctx.lineWidth=band===0?1.8:1;
-  ctx.stroke();
- }
-
- ctx.restore();
-}
-
-
-// 聖誕球
-function drawOrnaments(p){
-
- if(p<.65)return;
-
- ctx.save();
- ctx.globalCompositeOperation="lighter";
-
- const reveal=clamp((p-.65)/.35,0,1);
-
- for(const o of ornaments){
-
-  const pulse=.7+.3*Math.sin(elapsed*2+o.phase);
-  const c=COLORS[o.color];
-
-  glow(o.x,o.y,13,c,.35*pulse*reveal);
-
-  ctx.globalAlpha=reveal;
-
-  const g=ctx.createRadialGradient(
-   o.x-o.size*.35,
-   o.y-o.size*.35,
-   0,
-   o.x,o.y,o.size*1.5
-  );
-
-  g.addColorStop(0,"#ffffff");
-  g.addColorStop(.3,`rgba(${c},1)`);
-  g.addColorStop(1,`rgba(${c},.6)`);
-
-  ctx.fillStyle=g;
-
-  ctx.beginPath();
-  ctx.arc(o.x,o.y,o.size,0,TAU);
-  ctx.fill();
- }
-
- ctx.restore();
-}
-
-
-// 樹頂星星
-function drawTopStar(p){
-
- if(p<.8)return;
-
- const a=clamp((p-.8)/.2,0,1);
-
- const x=cx();
- const y=H*.19;
-
- ctx.save();
- ctx.globalAlpha=a;
- ctx.globalCompositeOperation="lighter";
-
- const pulse=1+.13*Math.sin(elapsed*2);
-
- glow(x,y,90,"255,198,103",.7*pulse);
- glow(x,y,42,"255,236,182",.8*pulse);
-
- ctx.save();
- ctx.translate(x,y);
- ctx.rotate(elapsed*.1);
-
- ctx.beginPath();
-
- for(let i=0;i<10;i++){
-
-  const ang=i*Math.PI/5-Math.PI/2;
-  const r=i%2===0?19:7;
-
-  const px=Math.cos(ang)*r;
-  const py=Math.sin(ang)*r;
-
-  if(i===0)ctx.moveTo(px,py);
-  else ctx.lineTo(px,py);
- }
-
- ctx.closePath();
- ctx.fillStyle="#fff6d8";
- ctx.shadowColor="#ffdc8a";
- ctx.shadowBlur=25;
- ctx.fill();
-
- ctx.restore();
- ctx.restore();
-}
-
-
-// 流星
-function spawnComet(){
-
- if(comets.length>=3)return;
-
- comets.push({
-  x:rand(0,W),
-  y:rand(0,H*.5),
-  vx:rand(250,450),
-  vy:rand(100,220),
-  life:1,
-  length:rand(60,130)
- });
-}
-
-function drawComets(dt){
-
- if(Math.random()<dt*.22)spawnComet();
-
- ctx.save();
- ctx.globalCompositeOperation="lighter";
-
- for(const c of comets){
-
-  c.x+=c.vx*dt;
-  c.y+=c.vy*dt;
-  c.life-=dt*.6;
-
-  ctx.globalAlpha=Math.max(0,c.life);
-
-  const g=ctx.createLinearGradient(
-   c.x-c.length,c.y-c.length*.4,
-   c.x,c.y
-  );
-
-  g.addColorStop(0,"rgba(160,190,255,0)");
-  g.addColorStop(1,"rgba(255,240,210,.9)");
-
-  ctx.strokeStyle=g;
-  ctx.lineWidth=1.5;
-
-  ctx.beginPath();
-  ctx.moveTo(c.x-c.length,c.y-c.length*.4);
-  ctx.lineTo(c.x,c.y);
-  ctx.stroke();
- }
-
- ctx.restore();
-
- comets=comets.filter(c=>c.life>0);
-}
-
-
-// 雪花
-function drawSnow(dt){
-
- ctx.save();
-
- for(const s of snow){
-
-  s.y+=s.speed*dt;
-  s.x+=Math.sin(elapsed*.5+s.phase)*dt*10;
-
-  if(s.y>H+5){
-   s.y=-5;
-   s.x=rand(0,W);
-  }
-
-  ctx.globalAlpha=.5;
-
-  ctx.beginPath();
-  ctx.arc(s.x,s.y,s.r,0,TAU);
-  ctx.fillStyle="#eaf1ff";
-  ctx.fill();
- }
-
- ctx.restore();
-}
-
-
-// 主動畫
-function render(now){
-
- if(!running){
-  requestAnimationFrame(render);
-  return;
- }
-
- if(!last)last=now;
-
- const dt=Math.min((now-last)/1000,.025);
-
- last=now;
- elapsed+=dt;
-
- // 粒子形成進度
- const formation=clamp((elapsed-2)/11,0,1);
-
- const p=formation*formation*(3-2*formation);
-
- // 空間底層
- ctx.fillStyle="#020613";
- ctx.fillRect(0,0,W,H);
-
- drawNebula();
-
- // 所有粒子都在同一個動態空間中
- updateParticles(dt,p);
-
- drawParticles(p);
-
- // 樹體裝飾
- drawGarland(p);
- drawOrnaments(p);
- drawTopStar(p);
-
- // 動態雪塵與流星
- drawSnow(dt);
- drawComets(dt);
-
- // 文字
- if(elapsed>13){
-
-  document.getElementById("message").classList.add("show");
-  document.getElementById("caption").classList.add("show");
- }
-
- requestAnimationFrame(render);
-}
-
-
-// 初始化
-function resize(){
-
- W=innerWidth;
- H=innerHeight;
-
- DPR=Math.min(window.devicePixelRatio||1,1.5);
-
- canvas.width=Math.floor(W*DPR);
- canvas.height=Math.floor(H*DPR);
-
- ctx.setTransform(DPR,0,0,DPR,0,0);
-
- createParticles();
-}
-
-document.addEventListener("visibilitychange",()=>{
- running=!document.hidden;
- last=0;
-});
-
-window.addEventListener("resize",resize);
-
-createSprites();
-resize();
-
-requestAnimationFrame(render);
-
-})();
-</script>
+    <div id="hint">轻触屏幕，让星尘凝结</div>
+    <div id="ui"><h1>Merry Christmas, Rainy</h1></div>
+
+    <!-- 引入 Three.js 核心库 -->
+    <script type="module">
+        import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+        // 1. 基础场景设置
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 35);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // 限制像素比防卡顿
+        document.body.appendChild(renderer.domElement);
+
+        // 2. 创建发光纹理贴图 (用 Canvas 画一个光晕)
+        function getGlowTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.2, 'rgba(255, 255, 255, 0.8)');
+            gradient.addColorStop(0.5, 'rgba(255, 200, 100, 0.2)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const particleCount = 80000; // 8万粒子，手机端能跑，视觉上像30万
+        const geometry = new THREE.BufferGeometry();
+        
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        const targets = new Float32Array(particleCount * 3); // 目标位置（银河或树）
+        const randomPositions = new Float32Array(particleCount * 3); // 初始散开位置
+
+        // 颜色库 (金、青、紫、白)
+        const colorPalette = [
+            new THREE.Color(0xffd700), // 金色
+            new THREE.Color(0x00ffff), // 青色
+            new THREE.Color(0xff00ff), // 紫红
+            new THREE.Color(0xffffff)  // 白色
+        ];
+
+        // 3. 数学算法生成 树形 和 银河
+        for (let i = 0; i < particleCount; i++) {
+            const i3 = i * 3;
+
+            // 初始：随机散落银河系（旋臂）
+            const r = 15 * Math.sqrt(Math.random());
+            const theta = Math.random() * 2 * Math.PI;
+            const armOffset = Math.floor(Math.random() * 3) * (Math.PI * 2 / 3);
+            const spiralTheta = theta + r * 0.5 + armOffset;
+            
+            randomPositions[i3] = Math.cos(spiralTheta) * r * (1 + Math.random() * 0.2);
+            randomPositions[i3 + 1] = (Math.random() - 0.5) * 2; // 扁平银河
+            randomPositions[i3 + 2] = Math.sin(spiralTheta) * r * (1 + Math.random() * 0.2);
+
+            // 目标：圣诞树（圆锥螺旋）
+            const t = Math.random(); // 0 到 1，底部到顶部
+            const treeHeight = 16;
+            const y = -6 + t * treeHeight;
+            const treeRadius = (1 - t) * 7 + 0.5; // 越往上越细
+            const treeAngle = t * 20 + Math.random() * 2; // 螺旋
+            const spread = Math.random() * 0.5; // 树的厚度
+
+            targets[i3] = Math.cos(treeAngle) * (treeRadius + spread);
+            targets[i3 + 1] = y;
+            targets[i3 + 2] = Math.sin(treeAngle) * (treeRadius + spread);
+
+            // 初始位置设为目标位置 (默认显示树)
+            positions[i3] = targets[i3];
+            positions[i3 + 1] = targets[i3 + 1];
+            positions[i3 + 2] = targets[i3 + 2];
+
+            // 分配颜色
+            const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            colors[i3] = color.r;
+            colors[i3 + 1] = color.g;
+            colors[i3 + 2] = color.b;
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 0.25,
+            map: getGlowTexture(),
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        const particles = new THREE.Points(geometry, material);
+        scene.add(particles);
+
+        // 4. 添加背景星星和雪花 (使用同一套粒子逻辑)
+        const snowGeo = new THREE.BufferGeometry();
+        const snowPos = new Float32Array(3000 * 3);
+        for(let i=0; i<3000*3; i+=3){
+            snowPos[i] = (Math.random() - 0.5) * 100;
+            snowPos[i+1] = (Math.random() - 0.5) * 100;
+            snowPos[i+2] = (Math.random() - 0.5) * 100;
+        }
+        snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+        const snowMat = new THREE.PointsMaterial({ color: 0xaaccff, size: 0.1, transparent: true, opacity: 0.6 });
+        const snow = new THREE.Points(snowGeo, snowMat);
+        scene.add(snow);
+
+        // 5. 互动逻辑与动画
+        let isExploded = false;
+        let progress = 1; // 0 到 1 代表聚合散开进度
+        let time = 0;
+
+        // 监听点击/触摸
+        window.addEventListener('pointerdown', (e) => {
+            isExploded = !isExploded;
+            document.getElementById('ui').style.opacity = isExploded ? '0' : '1'; // 散开时隐藏文字
+            document.getElementById('hint').innerText = isExploded ? "再次轻触，让星尘重聚" : "轻触屏幕，让星尘凝结";
+        });
+
+        // 显示专属文字
+        setTimeout(() => {
+            document.getElementById('ui').style.opacity = '1';
+        }, 1500);
+
+        const positionAttribute = geometry.attributes.position;
+        const array = positionAttribute.array;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.005;
+
+            // 平滑过渡进度
+            const targetProgress = isExploded ? 0 : 1;
+            progress += (targetProgress - progress) * 0.03;
+
+            // 旋转整体场景
+            particles.rotation.y = time * 0.2;
+
+            // 粒子位置动态更新
+            for (let i = 0; i < particleCount; i++) {
+                const i3 = i * 3;
+                // 在散开位置和目标位置之间插值
+                const currentTargetX = isExploded ? randomPositions[i3] : targets[i3];
+                const currentTargetY = isExploded ? randomPositions[i3 + 1] : targets[i3 + 1];
+                const currentTargetZ = isExploded ? randomPositions[i3 + 2] : targets[i3 + 2];
+
+                // 加上微弱的呼吸/闪烁效果
+                const noise = Math.sin(time * 2 + i) * 0.1;
+
+                array[i3] += (currentTargetX - array[i3]) * 0.05;
+                array[i3 + 1] += (currentTargetY - array[i3 + 1]) * 0.05 + noise * 0.05;
+                array[i3 + 2] += (currentTargetZ - array[i3 + 2]) * 0.05;
+            }
+            positionAttribute.needsUpdate = true;
+
+            // 雪花下落逻辑
+            const snowArray = snow.geometry.attributes.position.array;
+            for(let i=1; i<snowArray.length; i+=3) {
+                snowArray[i] -= 0.05; // 下落
+                if(snowArray[i] < -50) snowArray[i] = 50;
+            }
+            snow.geometry.attributes.position.needsUpdate = true;
+
+            // 相机微弱的运镜（电影感）
+            camera.position.x = Math.sin(time * 0.5) * 2;
+            camera.position.y = 5 + Math.cos(time * 0.3) * 1;
+            camera.lookAt(0, 0, 0);
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // 屏幕自适应
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
 </body>
 </html>
