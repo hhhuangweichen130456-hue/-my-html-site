@@ -1,90 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的专属网页</title>
+    <style>
+        /* 让画布铺满全屏，背景设为深色 */
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #050510; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <!-- 这里是画布，所有的粒子特效都画在这个上面 -->
+    <canvas id="canvas"></canvas>
 
-function createParticles(){
+    <!-- 下面放 JavaScript 代码 -->
+    <script>
+        // --- 基础变量定义 (原本缺失的) ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let W = canvas.width = window.innerWidth;
+        let H = canvas.height = window.innerHeight;
+        const TAU = Math.PI * 2;
+        let particles = [], ornaments = [], snow = [], comets = [];
 
- particles=[];
- ornaments=[];
- snow=[];
- comets=[];
+        // 辅助函数 (原本缺失的)
+        function rand(min, max) { return Math.random() * (max - min) + min; }
+        function cx() { return W / 2; }
+        function treeRadius() { return Math.min(W, H) * 0.35; }
+        function treeTop() { return H * 0.15; }
+        function treeBottom() { return H * 0.85; }
 
- const total=Math.min(4400,Math.floor(W*H/115));
+        // --- 你刚才发的那段代码 ---
+        function createParticles(){
+            particles=[]; ornaments=[]; snow=[]; comets=[];
+            const total=Math.min(4400,Math.floor(W*H/115));
+            const R=treeRadius(); const top=treeTop(); const bottom=treeBottom();
+            
+            for(let i=0;i<total;i++){
+                const tree=Math.random()<.66; const z=rand(-1,1);
+                const x=rand(-30,W+30); const y=rand(-30,H+30);
+                let color; const n=Math.random();
+                if(tree){ color=n<.60?1:n<.75?0:n<.85?4:n<.93?2:3; }
+                else{ color=n<.36?3:n<.60?5:n<.78?4:n<.9?0:1; }
+                const v=rand(.015,.99); const angle=rand(0,TAU);
+                const radius=R*(1-v)*Math.sqrt(Math.random());
+                const tx=cx()+Math.cos(angle)*radius; const ty=bottom-v*(bottom-top)+Math.sin(angle)*radius*.12;
+                
+                particles.push({
+                    x,y,z, vx:rand(-10,10), vy:rand(-10,10), tx,ty, tree, color,
+                    size:rand(.45,1.65), seed:rand(0,TAU), seed2:rand(0,TAU),
+                    speed:rand(.6,2), depth:rand(.5,1.5), vortex:Math.floor(rand(0,5))
+                });
+            }
+            
+            for(let i=0;i<40;i++){
+                const v=.12+Math.random()*.78; const a=rand(0,TAU); const r=R*(1-v)*.83;
+                ornaments.push({
+                    x:cx()+Math.cos(a)*r, y:bottom-v*(bottom-top),
+                    size:rand(2,4.2), color:i%3===0?2:i%3===1?0:3, phase:rand(0,TAU)
+                });
+            }
+            
+            for(let i=0;i<90;i++){
+                snow.push({
+                    x:rand(0,W), y:rand(0,H), r:rand(.5,1.8), speed:rand(8,28), phase:rand(0,TAU)
+                });
+            }
+        }
 
- const R=treeRadius();
- const top=treeTop();
- const bottom=treeBottom();
+        // 窗口大小改变时重置
+        window.addEventListener('resize', () => {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+            createParticles();
+        });
 
- for(let i=0;i<total;i++){
-
-  const tree=Math.random()<.66;
-  const z=rand(-1,1);
-
-  const x=rand(-30,W+30);
-  const y=rand(-30,H+30);
-
-  let color;
-  const n=Math.random();
-
-  if(tree){
-   color=n<.60?1:
-         n<.75?0:
-         n<.85?4:
-         n<.93?2:3;
-  }else{
-   color=n<.36?3:
-         n<.60?5:
-         n<.78?4:
-         n<.9?0:1;
-  }
-
-  const v=rand(.015,.99);
-  const angle=rand(0,TAU);
-  const radius=R*(1-v)*Math.sqrt(Math.random());
-
-  const tx=cx()+Math.cos(angle)*radius;
-  const ty=bottom-v*(bottom-top)+
-    Math.sin(angle)*radius*.12;
-
-  particles.push({
-   x,y,z,
-   vx:rand(-10,10),
-   vy:rand(-10,10),
-   tx,ty,
-   tree,
-   color,
-   size:rand(.45,1.65),
-   seed:rand(0,TAU),
-   seed2:rand(0,TAU),
-   speed:rand(.6,2),
-   depth:rand(.5,1.5),
-   vortex:Math.floor(rand(0,5))
-  });
- }
-
- // Christmas ornaments
- for(let i=0;i<40;i++){
-
-  const v=.12+Math.random()*.78;
-  const a=rand(0,TAU);
-  const r=R*(1-v)*.83;
-
-  ornaments.push({
-   x:cx()+Math.cos(a)*r,
-   y:bottom-v*(bottom-top),
-   size:rand(2,4.2),
-   color:i%3===0?2:i%3===1?0:3,
-   phase:rand(0,TAU)
-  });
- }
-
- // Snow particles
- for(let i=0;i<90;i++){
-
-  snow.push({
-   x:rand(0,W),
-   y:rand(0,H),
-   r:rand(.5,1.8),
-   speed:rand(8,28),
-   phase:rand(0,TAU)
-  });
- }
-
-} // FIX: closes createParticles()
+        // 初始化
+        createParticles();
+        
+        // 这里加一个简单的测试圆圈，证明代码在运行（如果看不到树，至少能看到圈）
+        function animate() {
+            ctx.fillStyle = 'rgba(5, 5, 16, 0.2)';
+            ctx.fillRect(0, 0, W, H);
+            
+            // 画几个测试粒子
+            ctx.fillStyle = '#ffffff';
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, TAU);
+                ctx.fill();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
