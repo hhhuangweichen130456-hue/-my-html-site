@@ -1,65 +1,3869 @@
-// ... existing code ...
-          } else if (smFrac < 0.78) {
-            // Upper head snowball (Y = ~0.74 to ~1.28)
-            const rHead = 0.27;
-            const cy = 1.01;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas, Rainy — Astral Noël</title>
+  <!-- Google Fonts: Great Vibes, Cormorant Garamond & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #030712;
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay Layout - Engineered so text NEVER overlaps the central 3D tree */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(14px, 3vh, 28px) clamp(16px, 4vw, 40px);
+      z-index: 10;
+    }
+
+    /* Top Title Header */
+    header {
+      text-align: center;
+      pointer-events: none;
+      z-index: 12;
+      animation: fadeInDown 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    h1.main-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2.4rem, 5.5vw, 4.4rem);
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #fff8e7 0%, #fde68a 45%, #ffcc00 85%, #fffbeb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(255, 204, 0, 0.45));
+      margin-bottom: 4px;
+    }
+
+    .subtitle-hint {
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(0.72rem, 1.3vw, 0.85rem);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.85);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    /* Dark Glassmorphism Backdrop Overlay when Photo Frame is Zoomed */
+    #photo-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 16, 0.80);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 35;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #photo-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: zoom-out;
+    }
+
+    /* Floating Glassmorphism Photo Frame (Click to Upload & Zoom) */
+    .photo-card-wrapper {
+      position: fixed;
+      left: clamp(14px, 3vw, 36px);
+      bottom: clamp(146px, 20vh, 198px);
+      top: auto;
+      transform: translate3d(0, 0, 0);
+      z-index: 40;
+      pointer-events: auto;
+      transition:
+        left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, left, top, bottom;
+    }
+
+    .photo-card-wrapper.zoomed {
+      left: 50% !important;
+      top: 50% !important;
+      bottom: auto !important;
+      transform: translate3d(-50%, -50%, 0) !important;
+    }
+
+    .photo-card {
+      width: clamp(128px, 14.5vw, 190px);
+      padding: 10px 10px 14px 10px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      transition:
+        width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.35s ease,
+        box-shadow 0.35s ease,
+        border-color 0.35s ease;
+      cursor: pointer;
+    }
+
+    .photo-card-wrapper.zoomed .photo-card {
+      width: min(84vw, 420px);
+      padding: 16px 16px 22px 16px;
+      border-radius: 24px;
+      border-color: rgba(255, 204, 0, 0.6);
+      background: linear-gradient(145deg, rgba(18, 26, 46, 0.88), rgba(8, 12, 24, 0.94));
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.85),
+        0 0 36px rgba(255, 204, 0, 0.24),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      cursor: zoom-out;
+    }
+
+    .photo-card-wrapper:not(.zoomed) .photo-card:hover {
+      transform: translateY(-4px) scale(1.03);
+      border-color: rgba(255, 204, 0, 0.6);
+      box-shadow:
+        0 24px 48px rgba(0, 0, 0, 0.65),
+        0 0 24px rgba(255, 204, 0, 0.24),
+        inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .photo-frame-inner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .photo-card-wrapper.zoomed .photo-frame-inner {
+      border-radius: 16px;
+    }
+
+    .photo-frame-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-caption {
+      margin-top: 9px;
+      text-align: center;
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+      color: #fef3c7;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+      transition: font-size 0.45s ease;
+    }
+
+    .photo-card-wrapper.zoomed .photo-caption {
+      font-size: clamp(1.55rem, 3.2vw, 2.05rem);
+      margin-top: 14px;
+    }
+
+    .photo-zoom-hint {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(10, 16, 30, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fde68a;
+      border: 1px solid rgba(255, 204, 0, 0.4);
+      border-radius: 999px;
+      font-size: 10px;
+      padding: 3px 8px;
+      letter-spacing: 0.04em;
+      opacity: 0.92;
+    }
+
+    .photo-change-btn {
+      display: none;
+      margin: 10px auto 0 auto;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 204, 0, 0.18);
+      border: 1px solid rgba(255, 204, 0, 0.6);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .photo-card-wrapper.zoomed .photo-change-btn {
+      display: inline-block;
+    }
+
+    /* Top-Right Controls (Audio & Morph Toggle) */
+    .controls-bar {
+      position: fixed;
+      top: clamp(14px, 2.5vh, 24px);
+      right: clamp(14px, 3vw, 28px);
+      display: flex;
+      gap: 8px;
+      z-index: 25;
+      pointer-events: auto;
+    }
+
+    .glass-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: all 0.25s ease;
+    }
+
+    .glass-btn:hover {
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(255, 204, 0, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn:active {
+      transform: scale(0.97);
+    }
+
+    .glass-btn.active {
+      border-color: rgba(255, 204, 0, 0.75);
+      background: rgba(255, 204, 0, 0.16);
+      color: #fef3c7;
+    }
+
+    /* Compact Music Playlist Drawer (Anchored under top-right controls) */
+    #music-drawer {
+      position: fixed;
+      top: clamp(58px, 8vh, 76px);
+      right: clamp(14px, 3vw, 28px);
+      width: min(310px, calc(100vw - 28px));
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(10, 17, 34, 0.90), rgba(5, 9, 20, 0.94));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 204, 0, 0.28);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75);
+      padding: 12px;
+      z-index: 26;
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+      visibility: hidden;
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    }
+
+    #music-drawer.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+    }
+
+    .music-now-playing {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .music-track-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .music-track-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #fef3c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .music-track-artist {
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.7);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .music-status-badge {
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(226, 232, 240, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    .music-status-badge.playing {
+      background: rgba(255, 204, 0, 0.18);
+      color: #fde68a;
+      border-color: rgba(255, 204, 0, 0.45);
+    }
+
+    .music-transport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .music-ctrl-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .music-ctrl-btn:hover {
+      background: rgba(255, 204, 0, 0.18);
+      border-color: rgba(255, 204, 0, 0.5);
+      color: #fef3c7;
+    }
+
+    .music-ctrl-btn.primary {
+      padding: 6px 16px;
+      background: rgba(255, 204, 0, 0.2);
+      border-color: rgba(255, 204, 0, 0.55);
+      color: #fef3c7;
+    }
+
+    .music-volume-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .music-volume-label {
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.72);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .music-volume-label:hover {
+      color: #fde68a;
+    }
+
+    .music-volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .music-volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .music-volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fde68a;
+      border: 1px solid rgba(15, 23, 42, 0.8);
+      cursor: pointer;
+    }
+
+    .music-volume-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fde68a;
+      border: 1px solid rgba(15, 23, 42, 0.8);
+      cursor: pointer;
+    }
+
+    .music-volume-pct {
+      font-size: 10px;
+      color: rgba(253, 230, 138, 0.8);
+      width: 30px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .music-playlist {
+      list-style: none;
+      max-height: 196px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-right: 2px;
+    }
+
+    .music-playlist::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .music-playlist::-webkit-scrollbar-thumb {
+      background: rgba(255, 204, 0, 0.3);
+      border-radius: 999px;
+    }
+
+    .music-track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: rgba(241, 245, 249, 0.85);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+      text-align: left;
+      width: 100%;
+      background: transparent;
+      border: none;
+    }
+
+    .music-track-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .music-track-item.active {
+      background: rgba(255, 204, 0, 0.16);
+      color: #fef3c7;
+      font-weight: 500;
+    }
+
+    .music-track-item.unavailable {
+      opacity: 0.48;
+    }
+
+    .music-track-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .music-track-item-num {
+      font-size: 10px;
+      color: rgba(253, 230, 138, 0.65);
+      flex-shrink: 0;
+    }
+
+    .music-note {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 10px;
+      line-height: 1.35;
+      color: rgba(203, 213, 225, 0.65);
+      text-align: center;
+    }
+
+    /* Bottom Scripture & Love Note Card */
+    footer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 12;
+      animation: fadeInUp 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .blessing-box {
+      max-width: min(820px, 94vw);
+      padding: clamp(11px, 1.8vh, 16px) clamp(16px, 2.8vw, 28px);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(6, 12, 26, 0.62) 0%, rgba(4, 8, 18, 0.84) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 204, 0, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .blessing-text {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(0.88rem, 1.35vw, 1.12rem);
+      line-height: 1.45;
+      color: #f1f5f9;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .blessing-text .verse-ref {
+      color: #ffcc00;
+      font-weight: 600;
+      font-style: italic;
+    }
+
+    .blessing-text .personal-wish {
+      display: inline;
+      color: #fef3c7;
+      font-weight: 600;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 204, 0, 0.45);
+      color: #fef3c7;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 30;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    body.clean-screen #ui-layer,
+    body.clean-screen .controls-bar,
+    body.clean-screen #music-drawer,
+    body.clean-screen .photo-card-wrapper,
+    body.clean-screen #photo-backdrop,
+    body.clean-screen #toast {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive adjustments for mobile portrait */
+    @media (max-width: 768px) {
+      #ui-layer {
+        padding: 12px 12px 14px 12px;
+      }
+
+      header {
+        margin-top: 36px;
+      }
+
+      .photo-card-wrapper:not(.zoomed) {
+        top: auto;
+        bottom: 168px;
+        left: 12px;
+        transform: translate3d(0, 0, 0);
+      }
+
+      .photo-card-wrapper:not(.zoomed) .photo-card {
+        width: 92px;
+        padding: 6px 6px 8px 6px;
+        border-radius: 13px;
+      }
+
+      .photo-card-wrapper:not(.zoomed) .photo-caption {
+        font-size: 0.9rem;
+        margin-top: 5px;
+      }
+
+      .photo-card-wrapper:not(.zoomed) .photo-zoom-hint {
+        display: none;
+      }
+
+      .controls-bar {
+        top: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+
+      #music-drawer {
+        top: 52px;
+        right: 10px;
+      }
+
+      .glass-btn {
+        padding: 7px 11px;
+        font-size: 11px;
+      }
+
+      .blessing-box {
+        padding: 9px 12px;
+        border-radius: 14px;
+      }
+
+      .blessing-text {
+        font-size: 0.84rem;
+        line-height: 1.38;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .photo-card-wrapper:not(.zoomed) {
+        bottom: 176px;
+        left: 10px;
+      }
+      .photo-card-wrapper:not(.zoomed) .photo-card {
+        width: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+
+  <div id="toast">✨ Tap anywhere to morph the galaxy into a Christmas Tree</div>
+
+  <!-- Dark Glassmorphism Overlay for Zoomed Photo -->
+  <div id="photo-backdrop"></div>
+
+  <!-- Hidden File Input for Local Photo Upload -->
+  <input type="file" id="photoInput" accept="image/*" style="display:none;">
+
+  <!-- Top-right interactive controls -->
+  <div class="controls-bar">
+    <button id="btn-music" class="glass-btn" title="Toggle Music Player & Playback">
+      <svg id="icon-music-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+        <line x1="2" y1="2" x2="22" y2="22"></line>
+      </svg>
+      <svg id="icon-music-on" style="display:none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </svg>
+      <span id="music-label">Music: Off</span>
+    </button>
+    <button id="btn-playlist" class="glass-btn" title="Open Christmas Carols Playlist">
+      <span>Playlist</span>
+    </button>
+  </div>
+
+  <!-- Compact Christmas Carols Playlist Panel -->
+  <aside id="music-drawer" aria-label="Christmas Carols Playlist">
+    <div class="music-now-playing">
+      <div class="music-track-info">
+        <div class="music-track-title" id="current-track-title">Jingle Bells</div>
+        <div class="music-track-artist" id="current-track-artist">Kevin MacLeod (CC BY 3.0)</div>
+      </div>
+      <span class="music-status-badge" id="music-status-badge">Ready</span>
+    </div>
+    <div class="music-transport">
+      <button type="button" id="btn-prev-track" class="music-ctrl-btn" title="Previous Song">Prev</button>
+      <button type="button" id="btn-play-pause" class="music-ctrl-btn primary" title="Play or Pause">Play</button>
+      <button type="button" id="btn-next-track" class="music-ctrl-btn" title="Next Song">Next</button>
+    </div>
+    <div class="music-volume-row">
+      <button type="button" id="music-mute-btn" class="music-volume-label" title="Mute or Unmute" style="background:none;border:none;padding:0;">Vol</button>
+      <input type="range" id="music-volume-slider" class="music-volume-slider" min="0" max="100" value="80" aria-label="Music Volume">
+      <span class="music-volume-pct" id="music-volume-pct">80%</span>
+    </div>
+    <div class="music-playlist" id="music-playlist-list"></div>
+    <div class="music-note" id="music-note">
+      Direct HTML5 audio playback. Unavailable streams skip automatically.
+    </div>
+  </aside>
+
+  <audio id="carol-audio" preload="none" playsinline></audio>
+
+  <!-- Floating Glassmorphism Photo Frame -->
+  <div class="photo-card-wrapper" id="photo-wrapper">
+    <div class="photo-card" id="photo-card" title="Click to zoom">
+      <div class="photo-frame-inner">
+        <img src="./photo.jpg" id="user-photo" crossorigin="anonymous" alt="For Rainy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?q=80&w=500';">
+        <span class="photo-zoom-hint" id="photo-hint">Zoom</span>
+      </div>
+      <div class="photo-caption">For Rainy &hearts;</div>
+      <button type="button" class="photo-change-btn" id="btn-change-photo">Change Photo</button>
+    </div>
+  </div>
+
+  <!-- Main UI Overlay -->
+  <div id="ui-layer">
+    <header>
+      <h1 class="main-title">Merry Christmas, Rainy</h1>
+    </header>
+
+    <footer>
+      <div class="blessing-box">
+        <p class="blessing-text">
+          <span class="verse-ref">(1 Corinthians 13:4, 7-8)</span>
+          “Love is patient and is kind; love doesn't envy. Love doesn't brag, is not proud… bears all things, believes all things, hopes all things, endures all things. Love never fails.”
+          <span class="personal-wish">Merry Christmas! In the new year, I'll keep loving you this way: cherishing you and staying by your side.</span>
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * ASTRAL NOËL — Pure WebGL2 3D Christmas Experience
+     * Architecture & Spatial Coordinates:
+     * - Ground plane at Y = 0.0 (subtle dark snow gradient, zero water reflections)
+     * - 3D Christmas Tree floats cleanly ABOVE ground from Y = 0.45 to Y = 7.45 (Crown star at Y = 7.85)
+     * - Initial state: Rotating 3D Galaxy Nebula centered at Y = 3.8
+     * - Bidirectional State Machine: 1st Tap morphs Galaxy -> Tree (3.0s cubic easing), 2nd Tap explodes Tree -> Galaxy
+     * - Luxury Tree Features: Glowing golden spiral ribbon wrapping the boughs + High-contrast glowing glass ornaments
+     * - Locked majestic camera tilt angle for optimal cinematic perspective
+     */
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('glcanvas');
+      const gl = canvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: true,
+        stencil: false,
+        powerPreference: 'high-performance'
+      });
+
+      if (!gl) {
+        document.body.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#ffcc00;font-family:sans-serif;text-align:center;padding:20px;">WebGL2 is required to view this 3D experience. Please open in a modern browser.</div>';
+        return;
+      }
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const extColorBufferHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
+      const extHalfFloatLinear = gl.getExtension('OES_texture_half_float_linear');
+
+      const useHalfFloat = !!extColorBufferHalfFloat;
+      const HDR_INTERNAL_FORMAT = useHalfFloat ? gl.RGBA16F : gl.RGBA8;
+      const HDR_TYPE = useHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+      const HDR_FILTER = (!useHalfFloat || extHalfFloatLinear) ? gl.LINEAR : gl.NEAREST;
+
+      // =========================================================================
+      // 1. DIRECT HTML5 CLASSIC CHRISTMAS CAROLS PLAYER (NO YOUTUBE)
+      // =========================================================================
+      const CHRISTMAS_PLAYLIST = [
+        {
+          title: 'Jingle Bells',
+          artist: 'Kevin MacLeod (CC BY 3.0)',
+          src: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells%20Calm.mp3'
+        },
+        {
+          title: 'Silent Night',
+          artist: 'Kevin MacLeod (CC BY 2.0)',
+          src: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silent%20Night.mp3'
+        },
+        {
+          title: 'We Wish You a Merry Christmas',
+          artist: 'Verified MP3 URL Needed',
+          src: ''
+        },
+        {
+          title: 'Joy to the World',
+          artist: 'Verified MP3 URL Needed (Ogg not supported on iOS Safari)',
+          src: ''
+        },
+        {
+          title: 'Deck the Halls',
+          artist: 'Kevin MacLeod (CC BY 3.0)',
+          src: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deck%20the%20Halls%20A.mp3'
+        },
+        {
+          title: 'The First Noel',
+          artist: 'Verified MP3 URL Needed',
+          src: ''
+        },
+        {
+          title: 'O Holy Night',
+          artist: 'Verified MP3 URL Needed',
+          src: ''
+        },
+        {
+          title: 'Carol of the Bells',
+          artist: 'Verified MP3 URL Needed',
+          src: ''
+        }
+      ];
+
+      const btnMusic = document.getElementById('btn-music');
+      const btnPlaylist = document.getElementById('btn-playlist');
+      const musicDrawer = document.getElementById('music-drawer');
+      const musicLabel = document.getElementById('music-label');
+      const iconMusicOff = document.getElementById('icon-music-off');
+      const iconMusicOn = document.getElementById('icon-music-on');
+      const currentTrackTitleEl = document.getElementById('current-track-title');
+      const currentTrackArtistEl = document.getElementById('current-track-artist');
+      const musicStatusBadge = document.getElementById('music-status-badge');
+      const btnPrevTrack = document.getElementById('btn-prev-track');
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const btnNextTrack = document.getElementById('btn-next-track');
+      const muteBtn = document.getElementById('music-mute-btn');
+      const volumeSlider = document.getElementById('music-volume-slider');
+      const volumePctEl = document.getElementById('music-volume-pct');
+      const playlistListEl = document.getElementById('music-playlist-list');
+      const musicNoteEl = document.getElementById('music-note');
+      const carolAudio = document.getElementById('carol-audio');
+
+      let currentTrackIndex = 0;
+      let isMusicPlaying = false;
+      let isLoadingTrack = false;
+      let isDrawerOpen = false;
+      let consecutiveErrors = 0;
+      let lastNonZeroVolume = 0.8;
+
+      carolAudio.volume = 0.8;
+      carolAudio.muted = false;
+
+      function syncVolumeUI() {
+        const effectiveVol = carolAudio.muted ? 0 : Math.max(0, Math.min(1, carolAudio.volume));
+        const pct = Math.round(effectiveVol * 100);
+        volumeSlider.value = String(pct);
+        volumePctEl.textContent = pct + '%';
+        muteBtn.textContent = pct === 0 ? 'Muted' : 'Vol';
+      }
+
+      function applyVolumePercent(pct) {
+        const clampedPct = Math.max(0, Math.min(100, Number(pct) || 0));
+        const vol = clampedPct / 100;
+        carolAudio.volume = vol;
+        carolAudio.muted = vol === 0;
+        if (vol > 0) {
+          lastNonZeroVolume = vol;
+        }
+        syncVolumeUI();
+      }
+
+      function toggleMute() {
+        if (carolAudio.muted || carolAudio.volume === 0) {
+          const restoreVol = lastNonZeroVolume > 0 ? lastNonZeroVolume : 0.8;
+          carolAudio.muted = false;
+          carolAudio.volume = restoreVol;
+        } else {
+          if (carolAudio.volume > 0) {
+            lastNonZeroVolume = carolAudio.volume;
+          }
+          carolAudio.muted = true;
+          carolAudio.volume = 0;
+        }
+        syncVolumeUI();
+      }
+
+      syncVolumeUI();
+
+      function updateMusicUI() {
+        const track = CHRISTMAS_PLAYLIST[currentTrackIndex];
+        currentTrackTitleEl.textContent = track.title;
+        currentTrackArtistEl.textContent = track.artist;
+
+        if (!track.src) {
+          musicNoteEl.textContent = 'Unavailable: no verified playable MP3 source for "' + track.title + '".';
+        } else {
+          musicNoteEl.textContent = 'Direct HTML5 audio playback. Plays continuously across tracks.';
+        }
+
+        if (isMusicPlaying) {
+          btnMusic.classList.add('active');
+          musicLabel.textContent = 'Music: ' + track.title;
+          iconMusicOff.style.display = 'none';
+          iconMusicOn.style.display = 'inline';
+          btnPlayPause.textContent = 'Pause';
+          musicStatusBadge.textContent = 'Playing';
+          musicStatusBadge.classList.add('playing');
+        } else {
+          btnMusic.classList.remove('active');
+          musicLabel.textContent = 'Music: Off';
+          iconMusicOff.style.display = 'inline';
+          iconMusicOn.style.display = 'none';
+          btnPlayPause.textContent = 'Play';
+          musicStatusBadge.textContent = !track.src ? 'Unavailable' : (isLoadingTrack ? 'Loading' : 'Paused');
+          musicStatusBadge.classList.remove('playing');
+        }
+
+        const items = playlistListEl.querySelectorAll('.music-track-item');
+        items.forEach((item, idx) => {
+          const t = CHRISTMAS_PLAYLIST[idx];
+          item.classList.toggle('active', idx === currentTrackIndex);
+          item.classList.toggle('unavailable', !t.src);
+        });
+      }
+
+      function renderPlaylist() {
+        playlistListEl.innerHTML = '';
+        CHRISTMAS_PLAYLIST.forEach((track, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'music-track-item' +
+            (idx === currentTrackIndex ? ' active' : '') +
+            (!track.src ? ' unavailable' : '');
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'music-track-item-title';
+          titleSpan.textContent = (idx + 1) + '. ' + track.title + ' — ' + track.artist;
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'music-track-item-num';
+          numSpan.textContent = track.src ? '♪' : '—';
+
+          btn.appendChild(titleSpan);
+          btn.appendChild(numSpan);
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectAndPlayTrack(idx);
+          });
+          playlistListEl.appendChild(btn);
+        });
+      }
+
+      function playCurrentTrack() {
+        const track = CHRISTMAS_PLAYLIST[currentTrackIndex];
+        if (!track || !track.src) {
+          isMusicPlaying = false;
+          isLoadingTrack = false;
+          carolAudio.pause();
+          carolAudio.removeAttribute('src');
+          carolAudio.load();
+          updateMusicUI();
+          showToast('"' + (track ? track.title : 'Carol') + '" is currently unavailable (no verified MP3 URL)');
+          return;
+        }
+
+        isLoadingTrack = true;
+        updateMusicUI();
+
+        carolAudio.pause();
+        carolAudio.src = track.src;
+        carolAudio.load();
+
+        const playPromise = carolAudio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(() => {
+            consecutiveErrors = 0;
+            isLoadingTrack = false;
+            isMusicPlaying = true;
+            updateMusicUI();
+          }).catch(() => {
+            isLoadingTrack = false;
+            isMusicPlaying = false;
+            updateMusicUI();
+          });
+        } else {
+          isLoadingTrack = false;
+          isMusicPlaying = !carolAudio.paused;
+          updateMusicUI();
+        }
+      }
+
+      function pauseCurrentTrack() {
+        isLoadingTrack = false;
+        isMusicPlaying = false;
+        carolAudio.pause();
+        updateMusicUI();
+      }
+
+      function selectAndPlayTrack(index) {
+        currentTrackIndex = ((index % CHRISTMAS_PLAYLIST.length) + CHRISTMAS_PLAYLIST.length) % CHRISTMAS_PLAYLIST.length;
+        playCurrentTrack();
+      }
+
+      function skipToNextAvailableTrack(startOffset) {
+        const len = CHRISTMAS_PLAYLIST.length;
+        for (let step = 1; step <= len; step++) {
+          const candidateIdx = (currentTrackIndex + startOffset * step + len * len) % len;
+          if (CHRISTMAS_PLAYLIST[candidateIdx].src) {
+            currentTrackIndex = candidateIdx;
+            playCurrentTrack();
+            return true;
+          }
+        }
+        isMusicPlaying = false;
+        isLoadingTrack = false;
+        updateMusicUI();
+        return false;
+      }
+
+      carolAudio.addEventListener('playing', () => {
+        consecutiveErrors = 0;
+        isLoadingTrack = false;
+        isMusicPlaying = true;
+        updateMusicUI();
+      });
+
+      carolAudio.addEventListener('pause', () => {
+        isLoadingTrack = false;
+        isMusicPlaying = false;
+        updateMusicUI();
+      });
+
+      carolAudio.addEventListener('ended', () => {
+        skipToNextAvailableTrack(1);
+      });
+
+      carolAudio.addEventListener('error', () => {
+        isLoadingTrack = false;
+        consecutiveErrors += 1;
+        const failedTrack = CHRISTMAS_PLAYLIST[currentTrackIndex];
+        if (consecutiveErrors < CHRISTMAS_PLAYLIST.length) {
+          showToast('Unable to load "' + failedTrack.title + '", skipping to next carol');
+          skipToNextAvailableTrack(1);
+        } else {
+          isMusicPlaying = false;
+          consecutiveErrors = 0;
+          updateMusicUI();
+          showToast('Direct audio stream unavailable in this environment');
+        }
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        e.stopPropagation();
+        applyVolumePercent(volumeSlider.value);
+      });
+
+      volumeSlider.addEventListener('change', (e) => {
+        e.stopPropagation();
+        applyVolumePercent(volumeSlider.value);
+      });
+
+      volumeSlider.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+
+      volumeSlider.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+      }, { passive: true });
+
+      muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMute();
+      });
+
+      volumeSlider.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+
+      function setDrawerOpen(open) {
+        isDrawerOpen = open;
+        musicDrawer.classList.toggle('open', open);
+        btnPlaylist.classList.toggle('active', open);
+      }
+
+      btnMusic.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isMusicPlaying || isLoadingTrack || !carolAudio.paused) {
+          pauseCurrentTrack();
+        } else {
+          playCurrentTrack();
+        }
+      });
+
+      btnPlaylist.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setDrawerOpen(!isDrawerOpen);
+      });
+
+      btnPlayPause.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isMusicPlaying || isLoadingTrack || !carolAudio.paused) {
+          pauseCurrentTrack();
+        } else {
+          playCurrentTrack();
+        }
+      });
+
+      btnPrevTrack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectAndPlayTrack(currentTrackIndex - 1);
+      });
+
+      btnNextTrack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectAndPlayTrack(currentTrackIndex + 1);
+      });
+
+      musicDrawer.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (isDrawerOpen && !musicDrawer.contains(e.target) && !btnPlaylist.contains(e.target)) {
+          setDrawerOpen(false);
+        }
+      });
+
+      renderPlaylist();
+      updateMusicUI();
+
+      // =========================================================================
+      // 2. LOCAL PHOTO UPLOAD & ZOOM INTERACTION
+      // =========================================================================
+      const photoWrapper = document.getElementById('photo-wrapper');
+      const photoCard = document.getElementById('photo-card');
+      const photoBackdrop = document.getElementById('photo-backdrop');
+      const photoHint = document.getElementById('photo-hint');
+      const btnChangePhoto = document.getElementById('btn-change-photo');
+      const photoInput = document.getElementById('photoInput');
+      const userPhoto = document.getElementById('user-photo');
+      let isPhotoZoomed = false;
+      let isDraggingPhoto = false;
+      let photoDragMoved = false;
+      let photoDragStartX = 0;
+      let photoDragStartY = 0;
+      let photoOffsetX = 0;
+      let photoOffsetY = 0;
+
+      function applyPhotoTransform() {
+        if (isPhotoZoomed) {
+          photoWrapper.style.transform = '';
+          return;
+        }
+        photoWrapper.style.transform = `translate3d(${photoOffsetX}px, ${photoOffsetY}px, 0)`;
+      }
+
+      function setPhotoZoom(zoomed) {
+        isPhotoZoomed = zoomed;
+        photoWrapper.classList.toggle('zoomed', zoomed);
+        photoBackdrop.classList.toggle('active', zoomed);
+        photoHint.textContent = zoomed ? 'Close' : 'Zoom';
+        if (!zoomed) {
+          photoWrapper.style.left = '';
+          photoWrapper.style.top = '';
+          photoWrapper.style.bottom = '';
+          applyPhotoTransform();
+        } else {
+          photoWrapper.style.transform = '';
+        }
+      }
+
+      photoWrapper.style.left = '';
+      photoWrapper.style.top = '';
+      photoWrapper.style.bottom = '';
+      applyPhotoTransform();
+
+      function triggerPhotoUploadPicker() {
+        photoInput.value = '';
+        photoInput.click();
+      }
+
+      function startPhotoDrag(clientX, clientY) {
+        if (isPhotoZoomed) return;
+        isDraggingPhoto = true;
+        photoDragMoved = false;
+        photoDragStartX = clientX - photoOffsetX;
+        photoDragStartY = clientY - photoOffsetY;
+      }
+
+      function movePhotoDrag(clientX, clientY) {
+        if (!isDraggingPhoto || isPhotoZoomed) return;
+        const nextX = clientX - photoDragStartX;
+        const nextY = clientY - photoDragStartY;
+        if (Math.hypot(nextX - photoOffsetX, nextY - photoOffsetY) > 5) {
+          photoDragMoved = true;
+        }
+        photoOffsetX = nextX;
+        photoOffsetY = nextY;
+        applyPhotoTransform();
+      }
+
+      function endPhotoDrag() {
+        if (!isDraggingPhoto) return;
+        isDraggingPhoto = false;
+        if (!photoDragMoved) {
+          setPhotoZoom(!isPhotoZoomed);
+        }
+      }
+
+      btnChangePhoto.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+      });
+
+      btnChangePhoto.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+      }, { passive: true });
+
+      btnChangePhoto.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isPhotoZoomed) {
+          triggerPhotoUploadPicker();
+        }
+      });
+
+      photoCard.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target === btnChangePhoto) return;
+        e.stopPropagation();
+        if (isPhotoZoomed) {
+          setPhotoZoom(false);
+          return;
+        }
+        startPhotoDrag(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isDraggingPhoto) {
+          movePhotoDrag(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (isDraggingPhoto && e.button === 0) {
+          e.stopPropagation();
+          endPhotoDrag();
+        }
+      });
+
+      photoCard.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || e.target === btnChangePhoto) return;
+        e.stopPropagation();
+        if (isPhotoZoomed) {
+          e.preventDefault();
+          setPhotoZoom(false);
+          return;
+        }
+        startPhotoDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+
+      window.addEventListener('touchmove', (e) => {
+        if (isDraggingPhoto && e.touches.length === 1) {
+          e.preventDefault();
+          movePhotoDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', (e) => {
+        if (isDraggingPhoto) {
+          e.stopPropagation();
+          endPhotoDrag();
+        }
+      });
+
+      photoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            userPhoto.src = evt.target.result;
+            showToast('✨ Photo updated successfully!');
+            setPhotoZoom(true);
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      photoBackdrop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPhotoZoom(false);
+      });
+
+      // =========================================================================
+      // 3. WEBGL2 SHADER PIPELINE SETUP
+      // =========================================================================
+      function createShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error('Shader compile error:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      function createProgram(vsSource, fsSource) {
+        const vs = createShader(gl.VERTEX_SHADER, vsSource);
+        const fs = createShader(gl.FRAGMENT_SHADER, fsSource);
+        if (!vs || !fs) return null;
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          console.error('Program link error:', gl.getProgramInfoLog(prog));
+          gl.deleteProgram(prog);
+          return null;
+        }
+        return prog;
+      }
+
+      function createRenderTarget(w, h) {
+        const width = Math.max(1, Math.floor(w));
+        const height = Math.max(1, Math.floor(h));
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, HDR_INTERNAL_FORMAT, width, height, 0, gl.RGBA, HDR_TYPE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, HDR_FILTER);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, HDR_FILTER);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+        const depthRb = gl.createRenderbuffer();
+        gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        }
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { fbo, tex, depthRb, width, height };
+      }
+
+      function destroyRenderTarget(rt) {
+        if (!rt) return;
+        if (rt.fbo) gl.deleteFramebuffer(rt.fbo);
+        if (rt.tex) gl.deleteTexture(rt.tex);
+        if (rt.depthRb) gl.deleteRenderbuffer(rt.depthRb);
+      }
+
+      // =========================================================================
+      // 4. GLSL SHADERS (ENHANCED PARALLAX NEBULA BACKGROUND & 3D PARTICLES)
+      // =========================================================================
+      const QUAD_VS = `#version 300 es
+        precision highp float;
+        const vec2 POS[4] = vec2[4](
+          vec2(-1.0, -1.0),
+          vec2( 1.0, -1.0),
+          vec2(-1.0,  1.0),
+          vec2( 1.0,  1.0)
+        );
+        out vec2 vUv;
+        void main() {
+          vec2 p = POS[gl_VertexID];
+          vUv = p * 0.5 + 0.5;
+          gl_Position = vec4(p, 0.0, 1.0);
+        }
+      `;
+
+      // Midnight Sky with Deep Parallax Starfield, Soft Glowing Nebula & Aurora
+      const SKY_FS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform float uTime;
+        uniform vec2 uResolution;
+        uniform mat3 uCamRot;
+        uniform float uFov;
+        uniform float uResonance;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec2 ndc = vUv * 2.0 - 1.0;
+          float aspect = uResolution.x / max(1.0, uResolution.y);
+          vec3 rd = normalize(uCamRot * vec3(ndc.x * aspect * uFov, ndc.y * uFov, -1.0));
+
+          float horizon = clamp(rd.y, 0.0, 1.0);
+
+          vec3 zenithCol = vec3(0.003, 0.007, 0.022);
+          vec3 midSkyCol = vec3(0.008, 0.018, 0.048);
+          vec3 horizonCol = vec3(0.018, 0.036, 0.075);
+          vec3 sky = mix(horizonCol, midSkyCol, smoothstep(0.0, 0.30, horizon));
+          sky = mix(sky, zenithCol, smoothstep(0.24, 0.85, horizon));
+
+          // Soft Glowing Nebula Background (Deep Space Texture)
+          if (rd.y > -0.05) {
+            vec2 nebCoord = rd.xz / (rd.y + 0.4) * 2.2 + vec2(uTime * 0.012, uTime * 0.008);
+            float nebNoise = fbm(nebCoord);
+            vec3 nebColor1 = vec3(0.06, 0.02, 0.12);
+            vec3 nebColor2 = vec3(0.02, 0.08, 0.14);
+            vec3 glowingNebula = mix(nebColor1, nebColor2, nebNoise) * smoothstep(0.0, 0.45, horizon) * 0.65;
+            sky += glowingNebula;
+          }
+
+          // Slow-moving Parallax Starfield (Deep & Foreground Layers)
+          if (rd.y > -0.02) {
+            // Layer 1: Distant slow parallax stars
+            vec2 starGrid1 = rd.xz / (rd.y + 0.3) * 44.0 + vec2(uTime * 0.003, 0.0);
+            vec2 id1 = floor(starGrid1);
+            vec2 gv1 = fract(starGrid1) - 0.5;
+            float rnd1 = hash21(id1);
+            if (rnd1 > 0.93) {
+              float d1 = length(gv1);
+              float twinkle1 = 0.5 + 0.5 * sin(uTime * 2.0 + rnd1 * 50.0);
+              sky += vec3(0.7, 0.85, 1.0) * smoothstep(0.08, 0.0, d1) * twinkle1 * 0.9 * smoothstep(0.0, 0.15, horizon);
+            }
+
+            // Layer 2: Close crisp twinkling stars
+            vec2 starGrid2 = rd.xz / (rd.y + 0.35) * 78.0 - vec2(0.0, uTime * 0.005);
+            vec2 id2 = floor(starGrid2);
+            vec2 gv2 = fract(starGrid2) - 0.5;
+            float rnd2 = hash21(id2 + 19.8);
+            if (rnd2 > 0.95) {
+              float d2 = length(gv2);
+              float twinkle2 = 0.6 + 0.4 * cos(uTime * 4.5 + rnd2 * 30.0);
+              sky += vec3(1.0, 0.9, 0.7) * smoothstep(0.06, 0.0, d2) * twinkle2 * 1.4 * smoothstep(0.0, 0.16, horizon);
+            }
+
+            // Layer 3: Soft, evenly distributed micro star & warm dust glow across the sky
+            vec2 skyMoteGrid = rd.xz / (rd.y + 0.32) * 112.0 + vec2(uTime * 0.0018, -uTime * 0.0014);
+            vec2 id3 = floor(skyMoteGrid);
+            vec2 gv3 = fract(skyMoteGrid) - 0.5;
+            float rnd3 = hash21(id3 + 73.1);
+            float rnd3b = hash21(id3 * 1.37 + 11.4);
+            if (rnd3 > 0.78) {
+              vec2 jitter3 = (vec2(rnd3, rnd3b) - 0.5) * 0.45;
+              float d3 = length(gv3 - jitter3);
+              float moteSize = mix(0.045, 0.115, rnd3b);
+              float softGlow = exp(-d3 * d3 / max(0.0004, moteSize * moteSize * 0.45));
+              float twinkle3 = 0.65 + 0.35 * sin(uTime * (1.1 + rnd3b * 1.8) + rnd3 * 62.83);
+              vec3 moteCol = mix(vec3(0.62, 0.78, 1.0), vec3(1.0, 0.90, 0.66), smoothstep(0.35, 0.95, rnd3b));
+              sky += moteCol * softGlow * twinkle3 * mix(0.16, 0.42, rnd3b) * smoothstep(0.0, 0.14, horizon);
+            }
+          }
+
+          // 16 Layers of Volumetric Aurora Curtains with Z-depth
+          vec3 auroraAccum = vec3(0.0);
+          float rayY = max(rd.y, 0.05);
+          vec2 basePlane = rd.xz / rayY;
+
+          for (int i = 0; i < 16; i++) {
+            float fi = float(i);
+            float layerFrac = fi / 15.0;
+            vec2 p = basePlane * (0.5 + layerFrac * 0.22) + vec2(fi * 0.31 + uTime * 0.02, -fi * 0.19);
+
+            float wave1 = sin(p.x * 1.35 + uTime * 0.18 + fi * 0.25 + fbm(p * 0.7 + uTime * 0.04) * 2.8);
+            float wave2 = cos(p.y * 1.05 - uTime * 0.14 + sin(p.x * 0.8 + uTime * 0.12) * 1.5);
+            float curtain = exp(-abs(wave1 + wave2 * 0.7) * (5.0 - layerFrac * 1.2));
+
+            float striation = 0.5 + 0.5 * sin(p.x * 16.0 + fi * 1.5);
+            float verticalFade = smoothstep(0.08, 0.26, horizon) * smoothstep(0.88, 0.22 + layerFrac * 0.2, horizon);
+            float distFade = exp(-length(basePlane) * 0.12);
+
+            float density = curtain * striation * verticalFade * distFade;
+
+            vec3 emerald = vec3(0.04, 0.70, 0.42);
+            vec3 cyanGlow = vec3(0.07, 0.50, 0.76);
+            vec3 violetCrown = vec3(0.50, 0.16, 0.70);
+            vec3 goldShimmer = vec3(1.0, 0.82, 0.18);
+
+            vec3 layerCol = mix(emerald, cyanGlow, smoothstep(0.0, 0.4, layerFrac));
+            layerCol = mix(layerCol, violetCrown, smoothstep(0.4, 1.0, layerFrac));
+            layerCol = mix(layerCol, goldShimmer, uResonance * 0.35 * (1.0 - layerFrac));
+
+            auroraAccum += layerCol * density * 0.09;
+          }
+
+          sky += auroraAccum;
+
+          // Simple, low, distant deep navy mountain silhouettes fading naturally at their base
+          if (rd.y > -0.06 && rd.y < 0.24) {
+            float az = atan(rd.x, -rd.z);
+            float elev = rd.y;
+
+            // Broad dark blue-grey atmospheric transition across the mountain-snow intersection zone
+            vec3 horizonAtmosCol = vec3(0.010, 0.022, 0.048);
+            float horizonBand = exp(-pow((elev - 0.012) / 0.105, 2.0));
+            sky = mix(sky, horizonAtmosCol, horizonBand * 0.72);
+
+            // Softly dissolve lower mountain base into the dark shadow band
+            float baseFade = smoothstep(-0.042, 0.036, elev);
+
+            // Irregular multi-peak ridgelines (far, mid, and lower front)
+            float ridgeFar = 0.072
+              + 0.022 * sin(az * 2.0 + 0.4)
+              + 0.013 * cos(az * 4.5 - 1.1)
+              + 0.006 * sin(az * 9.0 + 2.3);
+            float maskFar = baseFade * smoothstep(ridgeFar + 0.022, ridgeFar - 0.014, elev);
+            vec3 colFar = mix(horizonAtmosCol, vec3(0.013, 0.026, 0.056), smoothstep(0.010, 0.075, elev));
+            sky = mix(sky, colFar, maskFar * 0.56);
+
+            float ridgeMid = 0.054
+              + 0.017 * cos(az * 2.4 - 0.8)
+              + 0.010 * sin(az * 5.3 + 1.4)
+              + 0.005 * cos(az * 10.5 - 0.5);
+            float maskMid = baseFade * smoothstep(ridgeMid + 0.018, ridgeMid - 0.011, elev);
+            vec3 colMid = mix(horizonAtmosCol, vec3(0.010, 0.021, 0.046), smoothstep(0.008, 0.058, elev));
+            sky = mix(sky, colMid, maskMid * 0.62);
+
+            float ridgeNear = 0.038
+              + 0.013 * sin(az * 1.8 + 1.9)
+              + 0.008 * cos(az * 4.8 + 0.7)
+              + 0.004 * sin(az * 9.8 - 1.8);
+            float maskNear = baseFade * smoothstep(ridgeNear + 0.015, ridgeNear - 0.009, elev);
+            vec3 colNear = mix(horizonAtmosCol, vec3(0.007, 0.016, 0.037), smoothstep(0.005, 0.042, elev));
+            sky = mix(sky, colNear, maskNear * 0.66);
+          }
+
+          fragColor = vec4(sky, 1.0);
+        }
+      `;
+
+      // Snow Floor at Y = 0.0
+      const FLOOR_VS = `#version 300 es
+        precision highp float;
+        const vec3 VERTS[4] = vec3[4](
+          vec3(-600.0, 0.0, -600.0),
+          vec3( 600.0, 0.0, -600.0),
+          vec3(-600.0, 0.0,  600.0),
+          vec3( 600.0, 0.0,  600.0)
+        );
+        uniform mat4 uViewProj;
+        out vec3 vWorldPos;
+        void main() {
+          vec3 p = VERTS[gl_VertexID];
+          vWorldPos = p;
+          gl_Position = uViewProj * vec4(p, 1.0);
+        }
+      `;
+
+      const FLOOR_FS = `#version 300 es
+        precision highp float;
+        in vec3 vWorldPos;
+        out vec4 fragColor;
+
+        uniform float uTime;
+        uniform vec3 uCamPos;
+        uniform float uMorph;
+        uniform float uResonance;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.5);
+          return fract(p.x * p.y);
+        }
+
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        float snowFbm(vec2 p) {
+          float sum = 0.0;
+          float amp = 0.52;
+          mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+          for (int i = 0; i < 4; i++) {
+            sum += amp * valueNoise(p);
+            p = rot * p * 2.04 + vec2(11.3, 23.7);
+            amp *= 0.5;
+          }
+          return sum;
+        }
+
+        float snowHeight(vec2 xz) {
+          float macro = snowFbm(xz * 0.09);
+          float drift = snowFbm(xz * 0.26 + vec2(4.2, -6.7));
+          return (macro - 0.46) * 0.36 + (drift - 0.5) * 0.12;
+        }
+
+        void main() {
+          vec2 p = vWorldPos.xz;
+          float camDist = length(vWorldPos - uCamPos);
+          float radialDist = length(p);
+
+          // Attenuate high-frequency details with distance to avoid grazing-angle aliasing
+          float detailFade = smoothstep(32.0, 4.0, camDist);
+
+          // Softly undulating snow terrain normal via finite differences
+          float eps = 0.25;
+          float hC = snowHeight(p);
+          float hX = snowHeight(p + vec2(eps, 0.0));
+          float hZ = snowHeight(p + vec2(0.0, eps));
+          vec3 normal = normalize(vec3(hC - hX, eps, hC - hZ));
+
+          // Restrained cool ambient & soft moonlight shading
+          vec3 lightDir = normalize(vec3(-0.35, 0.80, 0.48));
+          float diff = max(0.0, dot(normal, lightDir));
+          float driftShade = smoothstep(-0.22, 0.24, hC);
+
+          vec3 mutedShadow = vec3(0.024, 0.038, 0.068);
+          vec3 softSilver  = vec3(0.118, 0.146, 0.195);
+          vec3 snowCol = mix(mutedShadow, softSilver, clamp(diff * 0.45 + driftShade * 0.42, 0.0, 1.0));
+          snowCol *= 0.46;
+
+          // Fine snow grain & subtle crystalline glints (faded smoothly before distant horizon)
+          float grain = valueNoise(p * 7.5) * 0.6 + valueNoise(p * 18.0) * 0.4;
+          snowCol *= mix(1.0, 0.92 + 0.16 * grain, detailFade);
+
+          // Evenly distributed soft snow motes & micro-drifts across mid/outer ground areas
+          float groundMoteFade = smoothstep(46.0, 3.5, camDist) * smoothstep(64.0, 14.0, radialDist);
+          vec2 moteCellA = floor(p * 6.2);
+          float moteSeedA = hash21(moteCellA + 5.3);
+          float moteSeedA2 = hash21(moteCellA * 1.73 + 21.9);
+          if (moteSeedA > 0.62) {
+            vec2 localA = fract(p * 6.2) - 0.5 - (vec2(moteSeedA, moteSeedA2) - 0.5) * 0.45;
+            float rA = length(localA);
+            float radA = mix(0.12, 0.34, moteSeedA2);
+            float spotA = exp(-rA * rA / (radA * radA * 0.55));
+            float shimmerA = 0.75 + 0.25 * sin(uTime * 1.2 + moteSeedA * 40.0);
+            snowCol += vec3(0.11, 0.14, 0.19) * spotA * shimmerA * mix(0.18, 0.42, moteSeedA2) * groundMoteFade * 0.42;
+          }
+
+          vec2 moteCellB = floor(p * 11.5 + vec2(3.7, -8.2));
+          float moteSeedB = hash21(moteCellB + 14.1);
+          float moteSeedB2 = hash21(moteCellB * 2.11 + 9.6);
+          if (moteSeedB > 0.68) {
+            vec2 localB = fract(p * 11.5 + vec2(3.7, -8.2)) - 0.5 - (vec2(moteSeedB, moteSeedB2) - 0.5) * 0.4;
+            float rB = length(localB);
+            float radB = mix(0.08, 0.24, moteSeedB2);
+            float spotB = exp(-rB * rB / (radB * radB * 0.5));
+            float shimmerB = 0.72 + 0.28 * cos(uTime * 1.7 + moteSeedB2 * 50.0);
+            snowCol += vec3(0.16, 0.19, 0.25) * spotB * shimmerB * mix(0.14, 0.34, moteSeedB2) * groundMoteFade * 0.42;
+          }
+
+          vec2 crystalCell = floor(p * 15.0);
+          float crystalSeed = hash21(crystalCell);
+          float twinkle = 0.5 + 0.5 * sin(uTime * 1.5 + crystalSeed * 40.0);
+          float sparkleMask = smoothstep(0.978, 0.997, crystalSeed) * twinkle * smoothstep(20.0, 2.0, camDist);
+          snowCol += vec3(0.24, 0.32, 0.45) * sparkleMask * 0.18 * detailFade * 0.35;
+
+          // Gentle ambient lift near the tree so the tree remains the focal point
+          float treeAmbient = exp(-radialDist * radialDist * 0.18) * (0.20 + 0.80 * uMorph);
+          snowCol += vec3(0.065, 0.075, 0.095) * treeAmbient * 0.12;
+          snowCol += vec3(0.14, 0.11, 0.045) * uResonance * exp(-radialDist * radialDist * 0.24) * 0.16;
+          // Smooth dark blue-grey atmospheric blend into the distant horizon & mountain base
+          vec3 horizonCol = vec3(0.010, 0.022, 0.048);
+          float fogFactor = 1.0 - exp(-pow(camDist * 0.045, 1.45));
+          float radialFade = smoothstep(6.0, 72.0, radialDist);
+          float blend = clamp(mix(fogFactor, radialFade, 0.78), 0.0, 1.0);
+          snowCol = mix(snowCol, horizonCol, blend);
+
+          fragColor = vec4(snowCol, 1.0);
+        }
+      `;
+
+      // 3D Particle System Vertex Shader (Bidirectional 3-Second Galaxy <-> Tree Morph)
+      const PARTICLE_VS = `#version 300 es
+        precision highp float;
+
+        layout(location = 0) in vec3 aNebulaPos;
+        layout(location = 1) in vec3 aTreePos;
+        layout(location = 2) in vec4 aMeta;   // x: shapeId, y: size, z: phase, w: role
+        layout(location = 3) in vec3 aColorA;
+        layout(location = 4) in vec3 aColorB;
+
+        uniform mat4 uViewProj;
+        uniform float uTime;
+        uniform float uMorph;       // 0.0 = Galaxy, 1.0 = Tree
+        uniform float uResonance;
+        uniform float uPixelRatio;
+        uniform float uScreenHeight;
+
+        out vec3 vColor;
+        out float vShape;
+        out float vAngle;
+        out float vAlpha;
+        out float vBlurFactor;
+        out float vIsSolid;
+
+        mat2 rot2(float a) {
+          float s = sin(a), c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        void main() {
+          float shapeId = aMeta.x;
+          float baseSize = aMeta.y;
+          float phase = aMeta.z;
+          float role = aMeta.w;
+
+          float stagger = phase * 0.22;
+          float localT = clamp((uMorph - stagger) / max(0.001, 1.0 - 0.22), 0.0, 1.0);
+          float m = localT * localT * (3.0 - 2.0 * localT);
+
+          // 1. Rotating 3D Spiral Galaxy
+          vec3 neb = aNebulaPos;
+          float radialDist = length(neb.xz);
+          float galaxySpin = uTime * (0.35 - min(0.2, radialDist * 0.016));
+          neb.xz = rot2(galaxySpin) * neb.xz;
+          neb.y += sin(uTime * 0.85 + phase * 12.0) * 0.2;
+
+          // 2. Floating 3D Christmas Tree
+          vec3 tree = aTreePos;
+          float blurFactor = 0.0;
+          float isSolid = 0.0;
+
+          if (role > 3.5) {
+            float fallSpeed = 0.3 + 0.4 * fract(phase * 11.3);
+            float fall = mod(tree.y - uTime * fallSpeed, 11.5) + 0.08;
+            tree.y = fall;
+            tree.x += sin(uTime * 0.6 + phase * 18.0) * 0.25;
+            tree.z += cos(uTime * 0.5 + phase * 14.0) * 0.25;
+            neb = tree;
+            blurFactor = smoothstep(1.3, 3.0, baseSize);
+          } else {
+            float treeSpin = uTime * 0.16;
+            tree.xz = rot2(treeSpin) * tree.xz;
+            tree.y += sin(uTime * 1.4 + phase * 9.0) * 0.022 * m;
+            if (role < 0.5) {
+              isSolid = m * 0.88;
+            }
+            if (role < 0.25) {
+              isSolid = m * 0.98;
+            }
+          }
+
+          vec3 pos = mix(neb, tree, m);
+          if (role < 3.5) {
+            float gatherArc = sin(m * 3.14159265);
+            pos.xz = rot2(gatherArc * 2.2) * pos.xz;
+            pos.y += gatherArc * (0.8 * sin(phase * 19.0) + 0.35);
+          }
+
+          float wavePos = mix(0.45, 7.85, uResonance);
+          float distToWave = abs(pos.y - wavePos);
+          float pulse = uResonance * exp(-distToWave * distToWave * 1.5);
+
+          vec3 col = mix(aColorA, aColorB, m);
+
+          // Realistic botanical fir foliage directional lighting, ambient occlusion & warm interior glow
+          if (role < 0.25 && m > 0.05) {
+            float radNorm = clamp(length(tree.xz) / 3.35, 0.0, 1.0);
+            float heightNorm = clamp((tree.y - 0.35) / 7.1, 0.0, 1.0);
+            float azAngle = atan(tree.z, tree.x);
+
+            // Distinct layered fir bough tiers + radial branch-tip highlights
+            float tierWave = 0.72 + 0.28 * sin(tree.y * 13.8 + cos(azAngle * 4.0) * 1.15);
+            float limbRib = 0.82 + 0.18 * cos(azAngle * 8.0 + tree.y * 5.6);
+            float needleMicro = 0.90 + 0.10 * sin(tree.y * 27.0 - azAngle * 13.0 + phase * 12.566);
+
+            vec3 outDir = normalize(vec3(pos.x, 0.35, pos.z) + vec3(0.0001));
+            vec3 keyLight = normalize(vec3(-0.42, 0.72, 0.55));
+            float dirLight = (0.76 + 0.38 * max(0.0, dot(outDir, keyLight))) * tierWave * limbRib * needleMicro;
+
+            // Darker inner core & shaded under-boughs with soft emerald outer highlights
+            float innerDepthMask = smoothstep(0.68, 0.08, radNorm);
+            vec3 deepInnerCore = vec3(0.011, 0.072, 0.032);
+            vec3 midFirGreen   = vec3(0.046, 0.275, 0.102);
+            vec3 softEmeraldHi = vec3(0.145, 0.495, 0.225);
+
+            vec3 treeShade = mix(midFirGreen, deepInnerCore, innerDepthMask * 0.78);
+            float emeraldRim = smoothstep(0.45, 0.98, radNorm) * (0.55 + 0.45 * tierWave) * (0.52 + 0.48 * heightNorm);
+            treeShade = mix(treeShade, softEmeraldHi, emeraldRim * 0.65);
+            treeShade *= dirLight * 1.16;
+
+            // Delicate, restrained golden pinpoint glints tucked between boughs
+            float betweenBoughs = (1.0 - smoothstep(0.55, 0.96, abs(sin(tree.y * 13.8 + cos(azAngle * 4.0) * 1.15))))
+              * smoothstep(0.22, 0.88, radNorm);
+            float subtleGoldGlint = pow(max(0.0, sin(uTime * 2.6 + phase * 75.398 + tree.y * 6.4)), 18.0)
+              * betweenBoughs * 0.34;
+            treeShade += vec3(1.25, 0.96, 0.34) * subtleGoldGlint;
+
+            col = mix(col, treeShade, m);
+          } else if (role > 0.25 && role < 0.5 && m > 0.05) {
+            // Woody bark shading for the central trunk
+            vec3 outDir = normalize(vec3(pos.x, 0.0, pos.z) + vec3(0.0001));
+            float barkLight = 0.55 + 0.55 * max(0.0, dot(outDir, normalize(vec3(-0.4, 0.5, 0.7))));
+            col = mix(col, aColorB * barkLight, m);
+          }
+
+          if (role > 0.5 && role < 3.5) {
+            float breathRate = (role > 2.0 && role < 2.4) ? (1.4 + fract(phase * 17.1) * 1.6) : (2.1 + fract(phase * 13.7) * 2.4);
+            float breath = 0.82 + 0.28 * sin(uTime * breathRate + phase * 62.8318);
+            float sparkle = pow(max(0.0, sin(uTime * 4.2 + phase * 94.2477)), 10.0) * 0.45;
+            float twinkle = breath + sparkle;
+            if (role > 1.2 && role < 1.8) {
+              // Distinct flowing metallic sheen & subtle radial lift so both ribbons read clearly
+              float ribbonPhaseId = step(0.5, fract(phase * 3.7));
+              float dirSign = mix(1.0, -1.0, ribbonPhaseId);
+              float flowCoord = tree.y * 2.2 - uTime * dirSign * mix(2.35, 1.85, ribbonPhaseId) + phase * 6.2831;
+              float streamWave = 0.5 + 0.5 * sin(flowCoord);
+              float lightStream = pow(streamWave, 6.0) * 0.65;
+              float glintSparkle = pow(max(0.0, sin(flowCoord * 2.3 + phase * 37.699)), 18.0) * 0.95;
+              float ribbonFlow = 0.88 + 0.42 * sin(tree.y * 1.4 - uTime * dirSign * 2.1 + phase * 6.2831);
+              float specGlint = pow(max(0.0, cos(tree.y * 2.4 - uTime * dirSign * 2.9 + phase * 18.849)), 6.0) * 0.65;
+              twinkle = (0.92 + 0.18 * sin(uTime * 2.0 + phase * 12.566)) * (ribbonFlow + specGlint) + (lightStream + glintSparkle) * m;
+              vec3 champagneTint = mix(vec3(1.0, 0.90, 0.62), vec3(1.18, 1.08, 0.86), streamWave);
+              col = mix(col, col * champagneTint, clamp((lightStream + glintSparkle) * 0.45 * m, 0.0, 0.65));
+              pos.xz *= (1.0 + 0.045 * m) * (1.0 + 0.010 * sin(uTime * 1.7 + tree.y * 1.6 + phase * 6.2831) * m);
+            }
+            col *= twinkle * (1.32 + 0.36 * m);
+          }
+
+          if (role > 2.5 && role < 3.5) {
+            float starPulse = 1.68 + 0.40 * sin(uTime * 2.8 + phase * 12.566);
+            col *= (starPulse + 0.42 * pow(max(0.0, sin(uTime * 3.6 + phase * 25.13)), 6.0));
+          }
+
+          if (role > 2.5 && role < 3.5) {
+            float starPulse = 1.48 + 0.34 * sin(uTime * 2.8 + phase * 12.566);
+            col *= (starPulse + 0.35 * pow(max(0.0, sin(uTime * 3.6 + phase * 25.13)), 6.0));
+          }
+
+          col += vec3(1.55, 1.12, 0.22) * pulse * (1.0 + m);
+          pos.xz *= (1.0 + pulse * 0.04);
+
+          vec4 clipPos = uViewProj * vec4(pos, 1.0);
+          gl_Position = clipPos;
+
+          float dist = max(0.8, clipPos.w);
+          float isFairyLight = (role > 2.0 && role < 2.4) ? 1.0 : 0.0;
+          float isFoliage = (role < 0.25) ? 1.0 : 0.0;
+          float fineScale = mix(1.0, 0.42, isFairyLight);
+          // Rich, fine-grained needle clusters for denser up-close foliage without coarse pixel blocks
+          float foliageVar = mix(0.86, 1.24, fract(phase * 31.7));
+          float foliageBoost = mix(1.0, 1.28 * foliageVar, isFoliage * m);
+          float isRibbon = (role > 1.2 && role < 1.8) ? 1.0 : 0.0;
+          float ribbonBoost = mix(1.0, 1.48, isRibbon * m);
+          float ribbonStreamPulse = 1.0;
+          if (isRibbon > 0.5 && m > 0.01) {
+            float rId = step(0.5, fract(phase * 3.7));
+            float rDir = mix(1.0, -1.0, rId);
+            float rCoord = tree.y * 2.2 - uTime * rDir * mix(2.35, 1.85, rId) + phase * 6.2831;
+            float rStream = pow(max(0.0, sin(rCoord)), 6.0);
+            float rSparkle = pow(max(0.0, cos(rCoord * 2.3 + phase * 37.699)), 18.0);
+            ribbonStreamPulse = 0.84 + 0.36 * rStream + 0.46 * rSparkle;
+          }
+          float sizeBoost = (1.0 + pulse * mix(0.45, 0.18, isFairyLight) + (role > 2.5 && role < 3.5 ? 0.44 * m : 0.0)) * ribbonBoost * ribbonStreamPulse;
+          float maxSpritePx = mix(34.0, 15.0, isFairyLight) * uPixelRatio;
+          gl_PointSize = clamp((baseSize * fineScale * foliageBoost * sizeBoost * uScreenHeight * 0.00235) / dist, 1.8, maxSpritePx);
+
+          // Slightly pull ribbon clip depth forward toward camera so foliage doesn't hide the spirals
+          gl_Position.z -= isRibbon * m * 0.018 * max(0.5, gl_Position.w);
+
+          vColor = col;
+          vShape = shapeId;
+          vAngle = (role > 0.5 && role < 2.5 && abs(shapeId - 1.0) < 0.2) ? 0.0 : (uTime * (0.45 + fract(phase * 5.3)) + phase * 6.2831);
+          vAlpha = (role > 3.5) ? mix(0.7, 0.25, blurFactor) : 0.96;
+          if (role < 0.25) {
+            vAlpha = mix(0.96, 1.0, m);
+          }
+          vBlurFactor = blurFactor;
+          vIsSolid = isSolid;
+        }
+      `;
+
+      const PARTICLE_FS = `#version 300 es
+        precision highp float;
+
+        in vec3 vColor;
+        in float vShape;
+        in float vAngle;
+        in float vAlpha;
+        in float vBlurFactor;
+        in float vIsSolid;
+
+        out vec4 fragColor;
+
+        mat2 rot(float a) {
+          float s = sin(a), c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        void main() {
+          vec2 uv = (gl_PointCoord - 0.5) * 2.0;
+          float r = length(uv);
+          if (r > 1.0) discard;
+
+          if (vBlurFactor > 0.05) {
+            float bokehDisk = smoothstep(1.0, 0.35, r);
+            float bokehRim = smoothstep(0.88, 0.68, r) * smoothstep(0.45, 0.72, r);
+            float alpha = (bokehDisk * 0.6 + bokehRim * 0.4) * vAlpha;
+            if (alpha < 0.01) discard;
+            fragColor = vec4(vColor * alpha, alpha);
+            return;
+          }
+
+          vec2 p = rot(vAngle) * uv;
+          float shape = 0.0;
+          int id = int(floor(vShape + 0.5));
+          vec3 finalCol = vColor;
+
+          if (id == 0) {
+            // Smooth faceted crystal / frost sprig (soft radial profile, no blocky grid)
+            float d = length(p);
+            float facet = 0.84 + 0.16 * cos(atan(p.y, p.x) * 6.0);
+            shape = smoothstep(0.95, 0.12, d) * facet;
+            finalCol *= (0.94 + 0.55 * shape);
+          } else if (id == 1) {
+            // 3D Spherical Bauble with rim Fresnel, subtle branch bounce shadow & soft reflection
+            float d = length(uv);
+            float sphereMask = smoothstep(0.96, 0.76, d);
+            float z = sqrt(max(0.0, 1.0 - min(1.0, d * d)));
+            vec3 normal = normalize(vec3(uv.x, -uv.y, z));
+            vec3 lightDir = normalize(vec3(-0.45, 0.68, 0.58));
+            float diff = max(0.0, dot(normal, lightDir));
+            float spec = pow(max(0.0, dot(reflect(-lightDir, normal), vec3(0.0, 0.0, 1.0))), 26.0);
+            float rim = pow(1.0 - z, 2.2) * 0.36;
+            float branchShadow = mix(0.68, 1.0, smoothstep(-0.75, 0.45, -normal.y));
+            float softRefl = smoothstep(0.85, 0.15, length(uv - vec2(-0.24, -0.26))) * 0.24;
+            shape = sphereMask;
+            finalCol = vColor * (0.44 + 0.72 * diff + rim + softRefl) * branchShadow + vec3(1.15, 1.32, 1.55) * spec;
+          } else if (id == 2) {
+            // Fine organic pine/fir needle spray with soft feathered edges (smooth, non-pixelated)
+            float rad = length(p);
+            float a = atan(p.y, p.x);
+            float needleTuft = 0.82 + 0.10 * cos(a * 7.0) + 0.08 * cos(a * 13.0 + 1.1);
+            float softSprig = smoothstep(0.98 * needleTuft, 0.08, rad);
+            float innerCore = exp(-rad * rad * 4.2) * 0.55;
+            shape = clamp(softSprig + innerCore, 0.0, 1.0);
+            finalCol *= (0.98 + 0.45 * shape);
+          } else if (id == 3) {
+            // Flowing metallic golden ribbon & bow sheen with delicate sparkle
+            float d1 = length(p);
+            float d2 = length(p - vec2(0.24, 0.10));
+            float crescent = smoothstep(0.92, 0.48, d1) * smoothstep(0.36, 0.72, d2);
+            float metallicBand = exp(-abs(p.y - 0.15 * sin(p.x * 3.0)) * 4.5) * smoothstep(0.95, 0.1, d1);
+            float starGlint = exp(-r * r * 14.0) * 0.55;
+            float glow = smoothstep(0.98, 0.0, d1) * 0.52;
+            shape = crescent + metallicBand * 0.68 + glow + starGlint;
+            finalCol *= (0.98 + 1.15 * shape);
+          } else {
+            // Pure circular radial light profile — eliminates axis-aligned cross/box edges
+            float core = exp(-r * r * 8.0);
+            float softHalo = exp(-r * r * 3.1) * 0.42;
+            shape = core * 0.90 + softHalo;
+            finalCol *= (0.95 + 0.45 * core);
+          }
+
+          float softEdge = smoothstep(1.0, 0.18, r);
+          float alpha = shape * softEdge * vAlpha;
+          if (alpha < 0.01) discard;
+
+          fragColor = vec4(finalCol * alpha, alpha * mix(0.38, 0.96, vIsSolid));
+        }
+      `;
+
+      // Fireworks & Waterfall Shaders
+      const FIREWORK_VS = `#version 300 es
+        precision highp float;
+
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aColor;
+        layout(location = 2) in float aLife;
+        layout(location = 3) in float aSize;
+
+        uniform mat4 uViewProj;
+        uniform float uScreenHeight;
+
+        out vec3 vColor;
+        out float vLife;
+
+        void main() {
+          vec4 clip = uViewProj * vec4(aPos, 1.0);
+          gl_Position = clip;
+          float dist = max(1.0, clip.w);
+          gl_PointSize = clamp((aSize * (0.35 + 0.65 * aLife) * uScreenHeight * 0.0032) / dist, 1.5, 56.0);
+          vColor = aColor;
+          vLife = aLife;
+        }
+      `;
+
+      const FIREWORK_FS = `#version 300 es
+        precision highp float;
+        in vec3 vColor;
+        in float vLife;
+        out vec4 fragColor;
+
+        void main() {
+          vec2 uv = (gl_PointCoord - 0.5) * 2.0;
+          float r = length(uv);
+          if (r > 1.0) discard;
+          float core = smoothstep(0.45, 0.0, r);
+          float halo = exp(-r * r * 3.4);
+          float alpha = (core * 0.7 + halo * 0.6) * vLife;
+          fragColor = vec4(vColor * alpha * 2.4, alpha);
+        }
+      `;
+
+      // HDR Post-processing Shaders
+      const BRIGHT_FS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uSceneTex;
+        uniform float uThreshold;
+
+        void main() {
+          vec3 col = texture(uSceneTex, vUv).rgb;
+          float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float soft = clamp((lum - uThreshold + 0.22) / 0.48, 0.0, 1.0);
+          float weight = max(0.0, lum - uThreshold * 0.68) * soft;
+          fragColor = vec4(col * (weight / max(lum, 0.0001)), 1.0);
+        }
+      `;
+
+      const BLUR_FS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uTex;
+        uniform vec2 uDirection;
+
+        void main() {
+          vec3 result = texture(uTex, vUv).rgb * 0.2270270270;
+          result += texture(uTex, vUv + uDirection * 1.3846153846).rgb * 0.3162162162;
+          result += texture(uTex, vUv - uDirection * 1.3846153846).rgb * 0.3162162162;
+          result += texture(uTex, vUv + uDirection * 3.2307692308).rgb * 0.0702702703;
+          result += texture(uTex, vUv - uDirection * 3.2307692308).rgb * 0.0702702703;
+          fragColor = vec4(result, 1.0);
+        }
+      `;
+
+      const COMPOSITE_FS = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform sampler2D uSceneTex;
+        uniform sampler2D uBloom0;
+        uniform sampler2D uBloom1;
+        uniform sampler2D uBloom2;
+        uniform sampler2D uBloom3;
+        uniform float uBloomStrength;
+
+        vec3 acesFilmic(vec3 x) {
+          float a = 2.51;
+          float b = 0.03;
+          float c = 2.43;
+          float d = 0.59;
+          float e = 0.14;
+          return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+        }
+
+        void main() {
+          vec3 hdr = texture(uSceneTex, vUv).rgb;
+
+          vec3 bloom =
+            texture(uBloom0, vUv).rgb * 0.36 +
+            texture(uBloom1, vUv).rgb * 0.26 +
+            texture(uBloom2, vUv).rgb * 0.15 +
+            texture(uBloom3, vUv).rgb * 0.09;
+
+          hdr += bloom * uBloomStrength;
+
+          vec2 center = vUv - 0.5;
+          float vignette = 1.0 - dot(center, center) * 0.35;
+          hdr *= clamp(vignette, 0.5, 1.0);
+
+          vec3 mapped = acesFilmic(hdr * 1.15);
+          mapped = pow(mapped, vec3(1.0 / 2.2));
+
+          fragColor = vec4(mapped, 1.0);
+        }
+      `;
+
+      const progSky = createProgram(QUAD_VS, SKY_FS);
+      const progFloor = createProgram(FLOOR_VS, FLOOR_FS);
+      const progParticles = createProgram(PARTICLE_VS, PARTICLE_FS);
+      const progFireworks = createProgram(FIREWORK_VS, FIREWORK_FS);
+      const progBright = createProgram(QUAD_VS, BRIGHT_FS);
+      const progBlur = createProgram(QUAD_VS, BLUR_FS);
+      const progComposite = createProgram(QUAD_VS, COMPOSITE_FS);
+
+      // =========================================================================
+      // 5. PARTICLE BUFFERS (3D TREE & GALAXY ARCHITECTURE)
+      // =========================================================================
+      const PARTICLE_COUNT = isIOS ? 46000 : 64000;
+      const nebulaPositions = new Float32Array(PARTICLE_COUNT * 3);
+      const treePositions = new Float32Array(PARTICLE_COUNT * 3);
+      const metaData = new Float32Array(PARTICLE_COUNT * 4);
+      const colorA = new Float32Array(PARTICLE_COUNT * 3);
+      const colorB = new Float32Array(PARTICLE_COUNT * 3);
+
+      let seed = 12252026;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+
+      const TREE_BASE_Y = 0.45;
+      const TREE_HEIGHT = 7.0;
+
+      const EMERALD_BASE = [0.028, 0.145, 0.056];
+      const PINE_TIP_GREEN = [0.155, 0.420, 0.145];
+      const GOLD_ORNAMENT = [1.48, 1.24, 0.62];
+      const BRIGHT_METALLIC_GOLD = [1.85, 1.48, 0.34];
+      const CHAMPAGNE_METALLIC_GOLD = [1.58, 1.42, 1.04];
+      const RED_ORNAMENT  = [1.45, 0.14, 0.22];
+      const VELVET_CRIMSON = [1.22, 0.10, 0.18];
+      const CHAMPAGNE_ORN = [1.55, 1.34, 0.86];
+      const SILVER_CRYSTAL = [1.38, 1.54, 1.72];
+      const WARM_GLASS_GLOW = [1.62, 1.44, 1.04];
+      const FAIRY_WARM_LIGHT = [2.05, 1.82, 1.32];
+      const PEARL_WHITE = [1.75, 1.80, 1.88];
+      const TRUNK_BARK = [0.14, 0.085, 0.045];
+      const SNOWMAN_WHITE = [1.42, 1.46, 1.54];
+      const SNOWMAN_BLACK = [0.06, 0.07, 0.10];
+      const SNOWMAN_CARROT = [1.85, 0.62, 0.12];
+      const SNOWMAN_SCARF = [1.62, 0.16, 0.24];
+      const SNOWMAN_CHEEK = [1.68, 0.44, 0.50];
+      const SNOWMAN_BLUE_HAT = [0.10, 0.24, 0.72];
+
+      const TREE_PARTICLE_LIMIT = Math.floor(PARTICLE_COUNT * 0.945);
+      const ORNAMENT_TOTAL = Math.floor(TREE_PARTICLE_LIMIT * 0.155);
+      const STAR_COUNT = Math.floor(ORNAMENT_TOTAL * 0.09);
+      const RIBBON_COUNT = Math.floor(ORNAMENT_TOTAL * 0.31);
+      const FAIRY_LIGHT_COUNT = Math.floor(ORNAMENT_TOTAL * 0.19);
+      const GLASS_ORN_COUNT = Math.floor(ORNAMENT_TOTAL * 0.15);
+      const RED_ORN_COUNT = Math.floor(ORNAMENT_TOTAL * 0.12);
+      const SILVER_CRYSTAL_COUNT = Math.floor(ORNAMENT_TOTAL * 0.07);
+      const BOW_PEARL_COUNT = ORNAMENT_TOTAL - STAR_COUNT - RIBBON_COUNT - FAIRY_LIGHT_COUNT - GLASS_ORN_COUNT - RED_ORN_COUNT - SILVER_CRYSTAL_COUNT;
+      const TRUNK_COUNT = Math.floor(TREE_PARTICLE_LIMIT * 0.035);
+
+      // Helper: evaluates realistic botanical fir bough radius & vertical droop at height t in [0, 1] and azimuth theta
+      function sampleRealisticFirSurface(t, theta, radialFill) {
+        // Fuller lower-half flare & smooth organic triangular fir silhouette
+        const lowerFullness = 1.0 + 0.36 * Math.pow(1.0 - t, 1.25);
+        const profileTaper = Math.pow(1.0 - t * 0.95, 0.86) * lowerFullness;
+        const baseConeR = profileTaper * 3.24;
+
+        // 26 finely layered branch whorls with smooth sine-based tier transitions to fill inter-tier gaps
+        const whorlPhase = t * 26.0 * Math.PI * 2.0 + 0.28 * Math.sin(theta * 3.0 + t * 4.2);
+        const tierSweep = 0.88 + 0.18 * Math.cos(whorlPhase);
+
+        // Smooth organic bough lobes and fine needle branchlets (avoiding sharp/stepped ridges)
+        const limbWave = 0.90 + 0.11 * Math.cos(theta * 8.0 + t * 7.0) + 0.05 * Math.sin(theta * 15.0 - t * 11.0);
+        const twigDetail = 0.96 + 0.04 * Math.cos(theta * 24.0 + t * 17.0);
+
+        const maxR = baseConeR * tierSweep * limbWave * twigDetail;
+        const r = maxR * radialFill;
+
+        // Realistic gravity droop along longer lower limbs, with graceful upward needle tip curl
+        const tipLift = Math.pow(radialFill, 3.8) * 0.11 * (1.0 - t * 0.30);
+        const droop = (-0.22 * Math.pow(radialFill, 1.35) * (1.0 - t * 0.58)) + tipLift;
+        const y = Math.max(0.32, TREE_BASE_Y + t * TREE_HEIGHT + droop);
+
+        return { r, y, maxR };
+      }
+
+      // Pre-place discrete, non-cluttered 3D baubles & velvet bows anchored to real branch tips
+      const BAUBLE_SLOTS = [];
+      const BAUBLE_COUNT_DISCRETE = 228;
+      for (let b = 0; b < BAUBLE_COUNT_DISCRETE; b++) {
+        const u = (b + 0.5) / BAUBLE_COUNT_DISCRETE;
+        // Span lower, middle, and upper branch tiers smoothly
+        const bt = 0.04 + Math.pow(u, 0.92) * 0.89;
+        // Helical spiral with varied angles and front-facing visibility
+        const rawTheta = u * Math.PI * 2.0 * 9.5 + (b % 2) * 0.16;
+        const bTheta = (b % 3 === 0) ? Math.sin(rawTheta) * 1.18 : rawTheta;
+        const depthCycle = b % 5;
+        // Tuck ornaments slightly into the foliage boughs so they never float detached in air
+        const bFill = depthCycle === 0 ? 0.68 : (depthCycle === 4 ? 0.90 : (0.76 + 0.07 * (depthCycle % 3)));
+        const surf = sampleRealisticFirSurface(bt, bTheta, bFill);
+        // Distribute ruby-red hearts (5), metallic-gold 5-point stars (6), red bows (4), and baubles/crystal
+        const cycle = b % 8;
+        const kind = (cycle === 0 || cycle === 4) ? 5
+          : (cycle === 1 || cycle === 5) ? 6
+          : (cycle === 2 || cycle === 6) ? 4
+          : (cycle === 3 ? 2 : 1);
+        const sizeScale = 0.90 + 0.28 * (((b * 7) % 5) / 4);
+        const baseRad = (kind === 5 || kind === 6 || kind === 4) ? 0.068 : 0.060;
+        BAUBLE_SLOTS.push({
+          x: Math.cos(bTheta) * surf.r,
+          y: surf.y - 0.078,
+          z: Math.sin(bTheta) * surf.r,
+          theta: bTheta,
+          radius: (baseRad + 0.024 * (1.0 - bt * 0.45)) * sizeScale,
+          kind
+        });
+      }
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        const i4 = i * 4;
+
+        const arm = i % 4;
+        const armAngle = (arm / 4) * Math.PI * 2.0;
+        const radial = Math.pow(rand(), 0.65) * 11.5;
+        const spiralTwist = radial * 0.7 + armAngle + (rand() - 0.5) * 0.9;
+        const diskThickness = Math.pow(rand(), 3.0) * 4.2 * (rand() > 0.5 ? 1.0 : -1.0);
+
+        nebulaPositions[i3] = Math.cos(spiralTwist) * radial;
+        nebulaPositions[i3 + 1] = 3.9 + diskThickness;
+        nebulaPositions[i3 + 2] = Math.sin(spiralTwist) * radial;
+
+        const coreFactor = Math.exp(-radial * 0.35);
+        if (coreFactor > 0.42) {
+          colorA[i3] = 1.6;
+          colorA[i3 + 1] = 1.3;
+          colorA[i3 + 2] = 0.5;
+        } else if (arm % 2 === 0) {
+          colorA[i3] = 0.05;
+          colorA[i3 + 1] = 0.7 + rand() * 0.3;
+          colorA[i3 + 2] = 1.1 + rand() * 0.3;
+        } else {
+          colorA[i3] = 0.95 + rand() * 0.4;
+          colorA[i3 + 1] = 0.45 + rand() * 0.3;
+          colorA[i3 + 2] = 1.25 + rand() * 0.3;
+        }
+
+        let role = 0;
+        let shapeId = Math.floor(rand() * 5);
+        let size = 1.6 + rand() * 1.5;
+
+        if (i < STAR_COUNT) {
+          // Sculpted 3D 5-pointed star topper in luminous metallic gold with radiant halo
+          role = 3;
+          shapeId = 4;
+          const isHalo = rand() < 0.28;
+          size = isHalo ? (3.2 + rand() * 2.2) : (2.4 + rand() * 1.5);
+          const starAngle = rand() * Math.PI * 2.0;
+          const spike = Math.pow(Math.abs(Math.cos(starAngle * 2.5)), 2.4);
+          const starRad = isHalo
+            ? (0.28 + Math.pow(rand(), 0.6) * 0.62)
+            : (Math.pow(rand(), 0.70) * (0.13 + 0.58 * spike));
+
+          treePositions[i3] = Math.cos(starAngle) * starRad;
+          treePositions[i3 + 1] = TREE_BASE_Y + TREE_HEIGHT + 0.44 + Math.sin(starAngle) * starRad;
+          treePositions[i3 + 2] = (rand() - 0.5) * (isHalo ? 0.32 : 0.20);
+
+          const haloAtten = isHalo ? 0.65 : 1.24;
+          colorB[i3] = GOLD_ORNAMENT[0] * haloAtten;
+          colorB[i3 + 1] = GOLD_ORNAMENT[1] * haloAtten * 1.04;
+          colorB[i3 + 2] = GOLD_ORNAMENT[2] * (isHalo ? 0.55 : 0.88);
+        } else if (i < STAR_COUNT + RIBBON_COUNT) {
+          // Two distinct counter-spiraling golden ribbons (bright metallic gold vs. champagne gold)
+          role = 1.5;
+          shapeId = 3;
+          size = 3.2 + rand() * 1.8;
+
+          const relIdx = i - STAR_COUNT;
+          const halfRibbon = Math.floor(RIBBON_COUNT * 0.5);
+          const isSecondRibbon = relIdx >= halfRibbon;
+          const strandCount = Math.max(1, isSecondRibbon ? (RIBBON_COUNT - halfRibbon) : halfRibbon);
+          const strandIdx = isSecondRibbon ? (relIdx - halfRibbon) : relIdx;
+          const t = strandIdx / Math.max(1, strandCount - 1);
+
+          // Opposite winding directions (+1 vs -1) with smooth continuous spacing from base to crown
+          const turns = 5.0;
+          const dirSign = isSecondRibbon ? -1.0 : 1.0;
+          const phaseOffset = isSecondRibbon ? Math.PI * 0.75 : 0.0;
+          const heightOffset = isSecondRibbon ? 0.18 : -0.06;
+          const bandWidth = 0.16;
+          const bandThick = 0.08;
+          const yOffset = (rand() - 0.5) * bandWidth;
+          const radOffset = (rand() - 0.5) * bandThick;
+          const theta = dirSign * t * turns * Math.PI * 2.0 + phaseOffset + (rand() - 0.5) * 0.05;
+          const y = Math.min(
+            TREE_BASE_Y + TREE_HEIGHT - 0.06,
+            Math.max(TREE_BASE_Y + 0.06, TREE_BASE_Y + 0.10 + t * (TREE_HEIGHT - 0.24) + heightOffset + yOffset)
+          );
+          const tierWave = 1.0 + 0.09 * Math.sin(t * 24.0 + phaseOffset);
+          const maxR = ((1.0 - t * 0.90) * 2.86 + 0.10) * tierWave + radOffset;
+
+          treePositions[i3] = Math.cos(theta) * maxR;
+          treePositions[i3 + 1] = y;
+          treePositions[i3 + 2] = Math.sin(theta) * maxR;
+
+          // Ribbon 1: Bright warm metallic gold; Ribbon 2: Soft champagne gold
+          const baseRibbonCol = isSecondRibbon ? CHAMPAGNE_METALLIC_GOLD : BRIGHT_METALLIC_GOLD;
+          const sheenPulse = 0.86 + 0.34 * Math.sin(t * 37.699 + phaseOffset);
+          colorB[i3] = baseRibbonCol[0] * sheenPulse;
+          colorB[i3 + 1] = baseRibbonCol[1] * sheenPulse;
+          colorB[i3 + 2] = baseRibbonCol[2] * sheenPulse;
+        } else if (i < STAR_COUNT + RIBBON_COUNT + FAIRY_LIGHT_COUNT) {
+          // Warm micro fairy lights nestled inside & along the branches (depth-layered)
+          role = 2.2;
+          shapeId = 4;
+          size = 1.05 + rand() * 0.65;
+
+          const t = Math.pow(rand(), 0.84);
+          const theta = rand() * Math.PI * 2.0;
+          // Delicate golden lights nestled between inner and outer branch boughs
+          const depthFill = rand() < 0.55 ? (0.44 + 0.30 * rand()) : (0.74 + 0.20 * rand());
+          const surf = sampleRealisticFirSurface(t, theta, depthFill);
+
+          treePositions[i3] = Math.cos(theta) * surf.r;
+          treePositions[i3 + 1] = surf.y;
+          treePositions[i3 + 2] = Math.sin(theta) * surf.r;
+
+          const lightTone = 0.72 + 0.26 * rand();
+          colorB[i3] = FAIRY_WARM_LIGHT[0] * 0.78 * lightTone;
+          colorB[i3 + 1] = FAIRY_WARM_LIGHT[1] * 0.74 * lightTone;
+          colorB[i3 + 2] = FAIRY_WARM_LIGHT[2] * 0.62 * lightTone;
+        } else if (i < STAR_COUNT + RIBBON_COUNT + FAIRY_LIGHT_COUNT + GLASS_ORN_COUNT + RED_ORN_COUNT + SILVER_CRYSTAL_COUNT) {
+          // Cohesive 3D spherical baubles (with gold crown caps), faceted crystal drops & velvet bows
+          const ornStart = STAR_COUNT + RIBBON_COUNT + FAIRY_LIGHT_COUNT;
+          const ornRel = i - ornStart;
+          const slot = BAUBLE_SLOTS[ornRel % BAUBLE_SLOTS.length];
+
+          role = (slot.kind === 0 || slot.kind === 4) ? 2 : 1;
+
+          if (slot.kind === 4) {
+            // Sculpted 3D red bow: two clear loops, center knot, and two short tails
+            shapeId = 3;
+            size = 2.45 + rand() * 0.95;
+            const partPick = rand();
+            let bx = 0.0, by = 0.0, bz = 0.024;
+            let isKnot = false;
+            if (partPick < 0.16) {
+              // Crisp center knot
+              isKnot = true;
+              const knotAngle = rand() * Math.PI * 2.0;
+              const knotR = slot.radius * 0.34 * Math.sqrt(rand());
+              bx = Math.cos(knotAngle) * knotR;
+              by = Math.sin(knotAngle) * knotR * 0.85;
+              bz = 0.032 + (rand() - 0.5) * 0.015;
+            } else if (partPick < 0.72) {
+              // Left and right ribbon loops
+              const side = rand() < 0.5 ? -1.0 : 1.0;
+              const loopAngle = rand() * Math.PI * 2.0;
+              const loopSpan = slot.radius * 1.48 * (0.45 + 0.55 * Math.sqrt(rand()));
+              bx = side * (0.022 + loopSpan * (0.5 + 0.5 * Math.cos(loopAngle)));
+              by = loopSpan * 0.58 * Math.sin(loopAngle);
+              bz = 0.022 + 0.024 * Math.sin(loopAngle);
+            } else {
+              // Two short angled tails below the knot
+              const side = rand() < 0.5 ? -1.0 : 1.0;
+              const tailProgress = rand();
+              const tailLen = slot.radius * 1.35;
+              bx = side * (0.024 + tailProgress * slot.radius * 0.72);
+              by = -0.018 - tailProgress * tailLen;
+              bz = 0.020 + Math.sin(tailProgress * Math.PI) * 0.014;
+            }
+            const sinA = Math.sin(slot.theta);
+            const cosA = Math.cos(slot.theta);
+            treePositions[i3] = slot.x + cosA * bz - sinA * bx;
+            treePositions[i3 + 1] = slot.y + by + 0.015;
+            treePositions[i3 + 2] = slot.z + sinA * bz + cosA * bx;
+
+            if (isKnot) {
+              colorB[i3] = GOLD_ORNAMENT[0] * 1.15;
+              colorB[i3 + 1] = GOLD_ORNAMENT[1] * 1.15;
+              colorB[i3 + 2] = GOLD_ORNAMENT[2];
+            } else {
+              const bowShade = 0.78 + 0.32 * (0.5 + 0.5 * (by / Math.max(0.01, slot.radius)));
+              colorB[i3] = VELVET_CRIMSON[0] * bowShade * 1.05;
+              colorB[i3 + 1] = VELVET_CRIMSON[1] * bowShade * 0.94;
+              colorB[i3 + 2] = VELVET_CRIMSON[2] * bowShade * 0.94;
+            }
+          } else if (slot.kind === 5) {
+            // Fuller, clearly recognizable ruby-red heart ornament with dimensional 3D shading
+            role = 1;
+            shapeId = 1;
+            size = 3.15 + rand() * 1.05;
+            const ht = rand() * Math.PI * 2.0;
+            // Bias toward the outer heart contour & fuller lobes so the heart reads cleanly
+            const hFill = 0.55 + 0.45 * Math.pow(rand(), 0.55);
+            const scaleH = slot.radius * 0.078 * hFill;
+            const hx = 16.0 * Math.pow(Math.sin(ht), 3.0) * scaleH;
+            const hy = (13.0 * Math.cos(ht) - 5.0 * Math.cos(2.0 * ht) - 2.0 * Math.cos(3.0 * ht) - Math.cos(4.0 * ht)) * scaleH;
+            const hz = (rand() - 0.5) * slot.radius * 0.58 * (1.0 - 0.30 * Math.abs(Math.sin(ht)));
+            const sinA = Math.sin(slot.theta);
+            const cosA = Math.cos(slot.theta);
+            treePositions[i3] = slot.x + cosA * hz - sinA * hx;
+            treePositions[i3 + 1] = slot.y + hy + slot.radius * 0.36;
+            treePositions[i3 + 2] = slot.z + sinA * hz + cosA * hx;
+
+            const glint = rand() < 0.16 ? 1.32 : 1.0;
+            const heartShade = (0.74 + 0.42 * (0.5 + 0.5 * (hy / Math.max(0.01, slot.radius)))) * glint;
+            colorB[i3] = RED_ORNAMENT[0] * heartShade * 1.04;
+            colorB[i3 + 1] = RED_ORNAMENT[1] * heartShade * 0.94 + (glint > 1.0 ? 0.14 : 0.0);
+            colorB[i3 + 2] = RED_ORNAMENT[2] * heartShade * 0.94 + (glint > 1.0 ? 0.18 : 0.0);
+          } else if (slot.kind === 6) {
+            // Sharper metallic-gold 5-pointed star ornament with crisp star rays & reflective glint
+            role = 1;
+            shapeId = 0;
+            size = 2.95 + rand() * 1.05;
+            const sAngle = rand() * Math.PI * 2.0;
+            const rayWave = Math.cos(sAngle * 5.0);
+            // Pronounced valleys between 5 sharp points
+            const pointFactor = rayWave >= 0.0
+              ? Math.pow(rayWave, 2.2)
+              : -0.58 * Math.pow(-rayWave, 0.85);
+            const sPoint = Math.max(0.24, 0.56 + 0.68 * pointFactor);
+            const sRad = slot.radius * 1.38 * sPoint * (0.42 + 0.58 * Math.pow(rand(), 0.55));
+            const sx = Math.cos(sAngle) * sRad;
+            const sy = Math.sin(sAngle) * sRad;
+            const sz = (rand() - 0.5) * slot.radius * 0.34;
+            const sinA = Math.sin(slot.theta);
+            const cosA = Math.cos(slot.theta);
+            treePositions[i3] = slot.x + cosA * sz - sinA * sx;
+            treePositions[i3 + 1] = slot.y + sy;
+            treePositions[i3 + 2] = slot.z + sinA * sz + cosA * sx;
+
+            const glint = rand() < 0.16 ? 1.42 : 1.0;
+            const starGold = (0.84 + 0.42 * Math.max(0.0, rayWave)) * glint;
+            colorB[i3] = BRIGHT_METALLIC_GOLD[0] * starGold;
+            colorB[i3 + 1] = BRIGHT_METALLIC_GOLD[1] * starGold;
+            colorB[i3 + 2] = BRIGHT_METALLIC_GOLD[2] * starGold;
+          } else {
+            shapeId = slot.kind === 3 ? 0 : 1;
+            size = slot.kind === 3 ? (2.4 + rand() * 1.3) : (3.2 + rand() * 1.5);
+
+            // Distribute points on/within the discrete bauble sphere + top metallic ornament cap
+            const isCap = rand() < 0.12;
+            if (isCap) {
+              const capAngle = rand() * Math.PI * 2.0;
+              const capR = slot.radius * 0.34 * Math.sqrt(rand());
+              treePositions[i3] = slot.x + Math.cos(capAngle) * capR;
+              treePositions[i3 + 1] = slot.y + slot.radius * (slot.kind === 3 ? 1.35 : 1.0) + rand() * 0.024;
+              treePositions[i3 + 2] = slot.z + Math.sin(capAngle) * capR;
+
+              colorB[i3] = GOLD_ORNAMENT[0] * 1.1;
+              colorB[i3 + 1] = GOLD_ORNAMENT[1] * 1.1;
+              colorB[i3 + 2] = GOLD_ORNAMENT[2];
+            } else {
+              const u = rand() * 2.0 - 1.0;
+              const phi = rand() * Math.PI * 2.0;
+              const sRad = slot.radius * (0.35 + 0.65 * Math.cbrt(rand()));
+              const sinTheta = Math.sqrt(Math.max(0.0, 1.0 - u * u));
+
+              treePositions[i3] = slot.x + sRad * sinTheta * Math.cos(phi);
+              treePositions[i3 + 1] = slot.y + sRad * u * (slot.kind === 3 ? 1.38 : 1.0);
+              treePositions[i3 + 2] = slot.z + sRad * sinTheta * Math.sin(phi);
+
+              const depthShade = 0.78 + 0.24 * (0.5 + 0.5 * u);
+              if (slot.kind === 0) {
+                colorB[i3] = RED_ORNAMENT[0] * depthShade;
+                colorB[i3 + 1] = RED_ORNAMENT[1] * depthShade;
+                colorB[i3 + 2] = RED_ORNAMENT[2] * depthShade;
+              } else if (slot.kind === 1) {
+                colorB[i3] = GOLD_ORNAMENT[0] * depthShade;
+                colorB[i3 + 1] = GOLD_ORNAMENT[1] * depthShade;
+                colorB[i3 + 2] = GOLD_ORNAMENT[2] * depthShade;
+              } else if (slot.kind === 2) {
+                colorB[i3] = WARM_GLASS_GLOW[0] * depthShade;
+                colorB[i3 + 1] = WARM_GLASS_GLOW[1] * depthShade;
+                colorB[i3 + 2] = WARM_GLASS_GLOW[2] * depthShade;
+              } else {
+                colorB[i3] = SILVER_CRYSTAL[0] * depthShade;
+                colorB[i3 + 1] = SILVER_CRYSTAL[1] * depthShade;
+                colorB[i3 + 2] = SILVER_CRYSTAL[2] * depthShade;
+              }
+            }
+          }
+        } else if (i < ORNAMENT_TOTAL) {
+          // Delicate draped pearl & champagne bead swags between branch tips
+          role = 2;
+          shapeId = 1;
+          size = 1.95 + rand() * 0.95;
+
+          const swagStart = STAR_COUNT + RIBBON_COUNT + FAIRY_LIGHT_COUNT + GLASS_ORN_COUNT + RED_ORN_COUNT + SILVER_CRYSTAL_COUNT;
+          const u = (i - swagStart) / Math.max(1, BOW_PEARL_COUNT);
+          const tiers = 5.0;
+          const tierProgress = u * tiers;
+          const tierIdx = Math.floor(tierProgress);
+          const localSwag = tierProgress - tierIdx;
+          const tBase = 0.12 + (tierIdx / tiers) * 0.74;
+          const swagSag = Math.sin(localSwag * Math.PI) * 0.045;
+          const t = Math.max(0.05, tBase - swagSag);
+          const theta = u * tiers * Math.PI * 2.0 + tierIdx * 0.85;
+          const surf = sampleRealisticFirSurface(t, theta, 0.96);
+
+          treePositions[i3] = Math.cos(theta) * surf.r;
+          treePositions[i3 + 1] = surf.y - swagSag * 2.2;
+          treePositions[i3 + 2] = Math.sin(theta) * surf.r;
+
+          colorB[i3] = PEARL_WHITE[0];
+          colorB[i3 + 1] = PEARL_WHITE[1];
+          colorB[i3 + 2] = PEARL_WHITE[2];
+        } else if (i < ORNAMENT_TOTAL + TRUNK_COUNT) {
+          // Textured woody trunk & flared root base grounded at Y = 0.0
+          role = 0.35;
+          shapeId = 0;
+          size = 1.65 + rand() * 0.95;
+
+          const trunkH = 1.65;
+          const hFrac = rand();
+          const y = hFrac * trunkH;
+          const rootFlare = Math.exp(-hFrac * 7.0) * 0.17;
+          const trunkRad = (0.32 - hFrac * 0.11 + rootFlare) * Math.sqrt(rand());
+          const theta = rand() * Math.PI * 2.0;
+
+          treePositions[i3] = Math.cos(theta) * trunkRad;
+          treePositions[i3 + 1] = y;
+          treePositions[i3 + 2] = Math.sin(theta) * trunkRad;
+
+          const barkShade = 0.72 + 0.45 * rand();
+          colorB[i3] = TRUNK_BARK[0] * barkShade;
+          colorB[i3 + 1] = TRUNK_BARK[1] * barkShade;
+          colorB[i3 + 2] = TRUNK_BARK[2] * barkShade;
+        } else if (i < ORNAMENT_TOTAL + TRUNK_COUNT + 950) {
+          // Cute chubby emoji-like ⛄️ snowman standing a little away from the tree
+          const smIdx = i - (ORNAMENT_TOTAL + TRUNK_COUNT);
+          const smTotal = 950;
+          const smFrac = smIdx / smTotal;
+
+          // Placed a little away from the tree on the snow
+          const smX = 4.05;
+          const smZ = 1.95;
+          // Face slightly toward the viewer/tree with a playful tilt
+          const faceYaw = -0.42;
+          const cosY = Math.cos(faceYaw);
+          const sinY = Math.sin(faceYaw);
+
+          let lx = 0.0, ly = 0.0, lz = 0.0;
+          let sr = SNOWMAN_WHITE[0], sg = SNOWMAN_WHITE[1], sb = SNOWMAN_WHITE[2];
+          let sShape = 1;
+          let sSize = 1.95;
+          let sRole = 0.35;
+
+          if (smFrac < 0.43) {
+            // Chubby round lower snowball sitting cleanly on the snow (Y = 0.0 to ~0.88)
+            const rBall = 0.44;
+            const cy = rBall;
             const u = rand() * 2.0 - 1.0;
             const phi = rand() * Math.PI * 2.0;
-            const rad = rHead * (0.45 + 0.55 * Math.cbrt(rand()));
+            const rad = rBall * (0.35 + 0.65 * Math.cbrt(rand()));
             const st = Math.sqrt(Math.max(0.0, 1.0 - u * u));
             lx = rad * st * Math.cos(phi);
             ly = cy + rad * u;
             lz = rad * st * Math.sin(phi);
-            const shade = 0.80 + 0.26 * (0.5 + 0.5 * u);
-            sr = SNOWMAN_WHITE[0] * shade;
-            sg = SNOWMAN_WHITE[1] * shade;
-            sb = SNOWMAN_WHITE[2] * shade;
+            const softShade = 0.86 + 0.18 * (0.5 + 0.5 * u);
+            sr = SNOWMAN_WHITE[0] * softShade;
+            sg = SNOWMAN_WHITE[1] * softShade;
+            sb = SNOWMAN_WHITE[2] * softShade;
             sShape = 1;
-            sSize = 1.8;
-          } else if (smFrac < 0.90) {
-            // Tiny red scarf wrapped around neck with a cute hanging tail
-            const isTail = smFrac > 0.865;
+            sSize = 2.1;
+          } else if (smFrac < 0.74) {
+            // Cute round head snowball nestled snugly above the body (Y = ~0.78 to ~1.38)
+            const rHead = 0.30;
+            const cy = 1.08;
+            const u = rand() * 2.0 - 1.0;
+            const phi = rand() * Math.PI * 2.0;
+            const rad = rHead * (0.35 + 0.65 * Math.cbrt(rand()));
+            const st = Math.sqrt(Math.max(0.0, 1.0 - u * u));
+            lx = rad * st * Math.cos(phi);
+            ly = cy + rad * u;
+            lz = rad * st * Math.sin(phi);
+            const softShade = 0.88 + 0.18 * (0.5 + 0.5 * u);
+            sr = SNOWMAN_WHITE[0] * softShade;
+            sg = SNOWMAN_WHITE[1] * softShade;
+            sb = SNOWMAN_WHITE[2] * softShade;
+            sShape = 1;
+            sSize = 1.95;
+          } else if (smFrac < 0.835) {
+            // Bright red scarf around the neck with a cheerful little tail
+            const isTail = smFrac > 0.812;
             if (!isTail) {
               const ang = rand() * Math.PI * 2.0;
-              const bandR = 0.235 + (rand() - 0.5) * 0.025;
+              const bandR = 0.255 + (rand() - 0.5) * 0.022;
               lx = Math.cos(ang) * bandR;
-              ly = 0.77 + (rand() - 0.5) * 0.075;
+              ly = 0.83 + (rand() - 0.5) * 0.072;
               lz = Math.sin(ang) * bandR;
             } else {
               const tProg = rand();
-              lx = 0.11 + tProg * 0.05;
-              ly = 0.75 - tProg * 0.22;
-              lz = 0.19 + (rand() - 0.5) * 0.04;
+              lx = 0.12 + tProg * 0.05;
+              ly = 0.81 - tProg * 0.21;
+              lz = 0.21 + (rand() - 0.5) * 0.035;
             }
-            sr = SNOWMAN_SCARF[0];
-            sg = SNOWMAN_SCARF[1];
-            sb = SNOWMAN_SCARF[2];
+            sr = SNOWMAN_SCARF[0] * 1.12;
+            sg = SNOWMAN_SCARF[1] * 1.05;
+            sb = SNOWMAN_SCARF[2] * 1.05;
             sShape = 3;
-            sSize = 1.75;
+            sSize = 1.85;
             sRole = 0.35;
-          } else if (smFrac < 0.945) {
-// ... existing code ...
-          } else if (smFrac < 0.985) {
-            // Cute black eyes & tiny smile dots
-            const eyeSide = rand() < 0.5 ? -1.0 : 1.0;
-            const isSmile = rand() < 0.35;
-            if (!isSmile) {
+          } else if (smFrac < 0.922) {
+            // Cute dark blue hat with a rolled brim and round top pom-pom
+            const isBrim = smFrac < 0.865;
+            const isPom = smFrac > 0.905;
+            if (isBrim) {
               const ang = rand() * Math.PI * 2.0;
-              const er = 0.026 * Math.sqrt(rand());
-              lx = eyeSide * 0.088 + Math.cos(ang) * er;
-              ly = 1.085 + Math.sin(ang) * er;
-              lz = 0.252;
+              const brimR = 0.265 + (rand() - 0.5) * 0.025;
+              lx = Math.cos(ang) * brimR;
+              ly = 1.31 + (rand() - 0.5) * 0.055;
+              lz = Math.sin(ang) * brimR;
+            } else if (!isPom) {
+              const hProg = rand();
+              const ang = rand() * Math.PI * 2.0;
+              const hatR = (0.245 - hProg * 0.085) * (0.55 + 0.45 * Math.sqrt(rand()));
+              lx = Math.cos(ang) * hatR;
+              ly = 1.33 + hProg * 0.16;
+              lz = Math.sin(ang) * hatR;
             } else {
-              const sAng = (rand() - 0.5) * 1.1;
-              lx = Math.sin(sAng) * 0.085;
-              ly = 0.935 + Math.cos(sAng) * 0.022;
-              lz = 0.252;
+              const u = rand() * 2.0 - 1.0;
+              const phi = rand() * Math.PI * 2.0;
+              const pomR = 0.062 * Math.cbrt(rand());
+              const st = Math.sqrt(Math.max(0.0, 1.0 - u * u));
+              lx = pomR * st * Math.cos(phi);
+              ly = 1.52 + pomR * u;
+              lz = pomR * st * Math.sin(phi);
+            }
+            sr = isPom ? SNOWMAN_SCARF[0] : SNOWMAN_BLUE_HAT[0] * 1.25;
+            sg = isPom ? SNOWMAN_SCARF[1] : SNOWMAN_BLUE_HAT[1] * 1.25;
+            sb = isPom ? SNOWMAN_SCARF[2] : SNOWMAN_BLUE_HAT[2] * 1.25;
+            sShape = 1;
+            sSize = 1.78;
+            sRole = 0.35;
+          } else if (smFrac < 0.952) {
+            // Small cute orange carrot nose
+            const nProg = rand();
+            const coneR = (1.0 - nProg * 0.82) * 0.034 * Math.sqrt(rand());
+            const ang = rand() * Math.PI * 2.0;
+            lx = Math.cos(ang) * coneR;
+            ly = 1.08 - nProg * 0.018 + Math.sin(ang) * coneR;
+            lz = 0.285 + nProg * 0.12;
+            sr = SNOWMAN_CARROT[0];
+            sg = SNOWMAN_CARROT[1];
+            sb = SNOWMAN_CARROT[2];
+            sShape = 0;
+            sSize = 1.65;
+            sRole = 0.35;
+          } else if (smFrac < 0.982) {
+            // Little black eyes & playful happy smile dots
+            const isSmile = rand() < 0.42;
+            if (!isSmile) {
+              const eyeSide = rand() < 0.5 ? -1.0 : 1.0;
+              const ang = rand() * Math.PI * 2.0;
+              const er = 0.028 * Math.sqrt(rand());
+              lx = eyeSide * 0.095 + Math.cos(ang) * er;
+              ly = 1.155 + Math.sin(ang) * er;
+              lz = 0.282;
+            } else {
+              // Cheerful upturned arc of little black dots
+              const dotIdx = Math.floor(rand() * 5);
+              const tArc = (dotIdx / 4) * 2.0 - 1.0;
+              const ang = rand() * Math.PI * 2.0;
+              const dr = 0.016 * Math.sqrt(rand());
+              lx = tArc * 0.095 + Math.cos(ang) * dr;
+              ly = 0.995 + (1.0 - tArc * tArc) * 0.028 + Math.sin(ang) * dr;
+              lz = 0.284;
             }
             sr = SNOWMAN_BLACK[0];
             sg = SNOWMAN_BLACK[1];
             sb = SNOWMAN_BLACK[2];
             sShape = 1;
-            sSize = 1.5;
+            sSize = 1.58;
             sRole = 0.35;
           } else {
-// ... existing code ...
+            // Sweet rosy cheeks for a playful emoji expression
+            const cheekSide = rand() < 0.5 ? -1.0 : 1.0;
+            const ang = rand() * Math.PI * 2.0;
+            const cr = 0.040 * Math.sqrt(rand());
+            lx = cheekSide * 0.148 + Math.cos(ang) * cr;
+            ly = 1.072 + Math.sin(ang) * cr;
+            lz = 0.266;
+            sr = SNOWMAN_CHEEK[0];
+            sg = SNOWMAN_CHEEK[1];
+            sb = SNOWMAN_CHEEK[2];
+            sShape = 4;
+            sSize = 1.75;
+            sRole = 0.35;
+          }
+
+          shapeId = sShape;
+          size = sSize;
+          role = sRole;
+          treePositions[i3] = smX + (lx * cosY - lz * sinY);
+          treePositions[i3 + 1] = Math.max(0.02, ly);
+          treePositions[i3 + 2] = smZ + (lx * sinY + lz * cosY);
+
+          colorB[i3] = sr;
+          colorB[i3 + 1] = sg;
+          colorB[i3 + 2] = sb;
+        } else if (i < TREE_PARTICLE_LIMIT) {
+          // Fine, dense 3D evergreen fir branches & organic needle clusters
+          role = 0.1;
+          shapeId = rand() > 0.14 ? 2 : 0;
+          const sizeJitter = Math.pow(rand(), 1.15);
+          size = 1.35 + sizeJitter * 1.55;
+          // Bias more toward the lower & middle sections while keeping full crown coverage
+          const t = Math.pow(rand(), 1.28);
+          const theta = rand() * Math.PI * 2.0;
+          // Stratified depth shells for solid inner core, mid boughs, and outer needle tips
+          const shellPick = rand();
+          const radialFill = shellPick < 0.42
+            ? (0.02 + 0.48 * rand())
+            : (shellPick < 0.78 ? (0.46 + 0.34 * rand()) : (0.76 + 0.24 * rand()));
+          const surf = sampleRealisticFirSurface(t, theta, radialFill);
+
+          // Fine 3D branch-cluster offset so needles overlap naturally with rich up-close depth
+          const clusterJit = (rand() - 0.5) * 0.072 * (1.0 - t * 0.35);
+          treePositions[i3] = Math.cos(theta) * (surf.r + clusterJit);
+          treePositions[i3 + 1] = surf.y + (rand() - 0.5) * 0.068;
+          treePositions[i3 + 2] = Math.sin(theta) * (surf.r + clusterJit);
+
+          const tipBlend = Math.pow(radialFill, 1.45);
+          const layerStep = 0.88 + 0.18 * Math.cos(t * 26.0 * Math.PI * 2.0 + radialFill * 3.14159);
+          const depthTone = (0.72 + 0.52 * rand()) * layerStep;
+          const emeraldPineMix = rand() > 0.42 ? 1.18 : 0.94;
+          const greenShift = (rand() - 0.5) * 0.036;
+          colorB[i3] = Math.max(0.012, (EMERALD_BASE[0] * (1.0 - tipBlend) + PINE_TIP_GREEN[0] * tipBlend) * depthTone + greenShift * 0.4);
+          colorB[i3 + 1] = Math.max(0.032, (EMERALD_BASE[1] * (1.0 - tipBlend) + PINE_TIP_GREEN[1] * tipBlend) * depthTone * emeraldPineMix + greenShift);
+          colorB[i3 + 2] = Math.max(0.012, (EMERALD_BASE[2] * (1.0 - tipBlend) + PINE_TIP_GREEN[2] * tipBlend) * depthTone + greenShift * 0.5);
+        } else {
+          // Ambient drifting snow/stardust
+          role = 4;
+          shapeId = rand() > 0.35 ? 2 : 4;
+          size = 0.8 + rand() * 1.6;
+
+          const angle = rand() * Math.PI * 2.0;
+          const dist = 1.8 + rand() * 13.5;
+          treePositions[i3] = Math.cos(angle) * dist;
+          treePositions[i3 + 1] = 0.1 + rand() * 11.5;
+          treePositions[i3 + 2] = Math.sin(angle) * dist;
+
+          colorB[i3] = 0.85;
+          colorB[i3 + 1] = 0.95;
+          colorB[i3 + 2] = 1.25;
+        }
+
+        metaData[i4] = shapeId;
+        metaData[i4 + 1] = size;
+        metaData[i4 + 2] = rand();
+        metaData[i4 + 3] = role;
+      }
+
+      const particleVAO = gl.createVertexArray();
+      gl.bindVertexArray(particleVAO);
+
+      function bindArrayBuffer(loc, data, size) {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        return buf;
+      }
+
+      bindArrayBuffer(0, nebulaPositions, 3);
+      bindArrayBuffer(1, treePositions, 3);
+      bindArrayBuffer(2, metaData, 4);
+      bindArrayBuffer(3, colorA, 3);
+      bindArrayBuffer(4, colorB, 3);
+      gl.bindVertexArray(null);
+
+      // =========================================================================
+      // 6. DYNAMIC PARTICLES (WATERFALL & FIREWORKS)
+      // =========================================================================
+      const MAX_FX_PARTICLES = isIOS ? 6200 : 8800;
+      const fxPos = new Float32Array(MAX_FX_PARTICLES * 3);
+      const fxVel = new Float32Array(MAX_FX_PARTICLES * 3);
+      const fxCol = new Float32Array(MAX_FX_PARTICLES * 3);
+      const fxLife = new Float32Array(MAX_FX_PARTICLES);
+      const fxSize = new Float32Array(MAX_FX_PARTICLES);
+      const fxMode = new Uint8Array(MAX_FX_PARTICLES);
+      let fxCursor = 0;
+
+      const fireworkVAO = gl.createVertexArray();
+      gl.bindVertexArray(fireworkVAO);
+
+      const fxPosBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, fxPos, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+      const fxColBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxColBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, fxCol, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+      const fxLifeBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxLifeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, fxLife, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+
+      const fxSizeBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, fxSizeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, fxSize, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+
+      function triggerGoldenWaterfall() {
+        const count = 960;
+        for (let i = 0; i < count; i++) {
+          const idx = fxCursor;
+          fxCursor = (fxCursor + 1) % MAX_FX_PARTICLES;
+          const i3 = idx * 3;
+
+          const frac = Math.pow(Math.random(), 0.65);
+          const spawnY = TREE_BASE_Y + (1.0 - frac * 0.85) * (TREE_HEIGHT + 0.35);
+          const coneR = frac * 2.55 + 0.12;
+          const theta = Math.random() * Math.PI * 2.0;
+
+          fxPos[i3] = Math.cos(theta) * coneR;
+          fxPos[i3 + 1] = spawnY;
+          fxPos[i3 + 2] = Math.sin(theta) * coneR;
+
+          const swirlTangent = 0.65 + Math.random() * 0.75;
+          const outwardSpeed = 0.85 + Math.random() * 1.45;
+          fxVel[i3] = Math.cos(theta) * outwardSpeed - Math.sin(theta) * swirlTangent;
+          fxVel[i3 + 1] = -0.35 - Math.random() * 0.75;
+          fxVel[i3 + 2] = Math.sin(theta) * outwardSpeed + Math.cos(theta) * swirlTangent;
+
+          const goldMix = Math.random();
+          fxCol[i3] = 1.95;
+          fxCol[i3 + 1] = 1.26 + goldMix * 0.34;
+          fxCol[i3 + 2] = 0.04 + goldMix * 0.12;
+
+          fxLife[idx] = 1.0;
+          fxSize[idx] = 2.2 + Math.random() * 2.0;
+          fxMode[idx] = 1;
+        }
+      }
+
+      function spawnOrnamentSparkle(x, y, z) {
+        const count = 36;
+        for (let i = 0; i < count; i++) {
+          const idx = fxCursor;
+          fxCursor = (fxCursor + 1) % MAX_FX_PARTICLES;
+          const i3 = idx * 3;
+
+          fxPos[i3] = x;
+          fxPos[i3 + 1] = y;
+          fxPos[i3 + 2] = z;
+
+          const theta = Math.random() * Math.PI * 2.0;
+          const phi = Math.acos(2.0 * Math.random() - 1.0);
+          const speed = 0.7 + Math.random() * 1.4;
+          fxVel[i3] = Math.sin(phi) * Math.cos(theta) * speed;
+          fxVel[i3 + 1] = Math.abs(Math.cos(phi)) * speed + 0.4;
+          fxVel[i3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
+
+          fxCol[i3] = 2.05;
+          fxCol[i3 + 1] = 1.58;
+          fxCol[i3 + 2] = 0.28;
+
+          fxLife[idx] = 0.9;
+          fxSize[idx] = 1.8 + Math.random() * 1.4;
+          fxMode[idx] = 0;
+        }
+      }
+
+      // Golden Snowfall Easter Egg: 10 deliberate tree taps within 5s spawns a 5s screen-wide golden snow shower
+      const GOLDEN_SNOW_TAPS_REQUIRED = 10;
+      const GOLDEN_SNOW_WINDOW_MS = 5000;
+      const GOLDEN_SNOW_DURATION_SEC = 5.0;
+      const goldenSnowState = {
+        tapTimestamps: [],
+        remainingSec: 0.0,
+        spawnCarry: 0.0,
+        suppressUntilMorphComplete: false
+      };
+
+      function resetGoldenSnowTapCounter() {
+        goldenSnowState.tapTimestamps.length = 0;
+      }
+
+      function recordTreeTapForGoldenSnow(nowMs) {
+        if (!state.isTreeMode || state.morphProgress < 0.92 || goldenSnowState.suppressUntilMorphComplete) {
+          resetGoldenSnowTapCounter();
+          return false;
+        }
+
+        // Prune taps older than the 5-second rolling window
+        while (
+          goldenSnowState.tapTimestamps.length > 0 &&
+          nowMs - goldenSnowState.tapTimestamps[0] > GOLDEN_SNOW_WINDOW_MS
+        ) {
+          goldenSnowState.tapTimestamps.shift();
+        }
+
+        goldenSnowState.tapTimestamps.push(nowMs);
+
+        if (goldenSnowState.tapTimestamps.length >= GOLDEN_SNOW_TAPS_REQUIRED) {
+          resetGoldenSnowTapCounter();
+          goldenSnowState.remainingSec = GOLDEN_SNOW_DURATION_SEC;
+          goldenSnowState.spawnCarry = 0.0;
+          showToast('✨ Golden Snowfall Easter Egg Unlocked!');
+          return true;
+        }
+        return false;
+      }
+
+      function spawnGoldenSnowfallBatch(count, timeSec) {
+        const halfSpreadX = isIOS ? 10.5 : 13.0;
+        const topSpawnY = 11.2;
+
+        for (let i = 0; i < count; i++) {
+          const idx = fxCursor;
+          fxCursor = (fxCursor + 1) % MAX_FX_PARTICLES;
+          const i3 = idx * 3;
+
+          // Multi-layer depth across foreground, mid-ground around the tree, and background sky
+          const layerPick = Math.random();
+          const depthZ = layerPick < 0.36
+            ? (3.2 + Math.random() * 5.2)
+            : (layerPick < 0.74 ? (-3.8 + Math.random() * 6.8) : (-11.0 + Math.random() * 6.8));
+          const x = (Math.random() * 2.0 - 1.0) * halfSpreadX;
+          const y = -0.2 + Math.random() * (topSpawnY + 0.6);
+
+          fxPos[i3] = x;
+          fxPos[i3 + 1] = y;
+          fxPos[i3 + 2] = depthZ;
+
+          // Richer fall-speed variation across layers with gentle lateral drift
+          const speedTier = Math.random();
+          const fallSpeed = speedTier < 0.35
+            ? (0.75 + Math.random() * 0.65)
+            : (speedTier < 0.78 ? (1.45 + Math.random() * 1.15) : (2.55 + Math.random() * 1.35));
+          const driftX = Math.sin(timeSec * 1.55 + i * 0.79) * 0.42 + (Math.random() - 0.5) * 0.32;
+          const driftZ = Math.cos(timeSec * 1.15 + i * 0.53) * 0.24;
+          fxVel[i3] = driftX;
+          fxVel[i3 + 1] = -fallSpeed;
+          fxVel[i3 + 2] = driftZ;
+
+          // Brighter warm metallic gold, champagne gold, and occasional sparkling glints
+          const toneRoll = Math.random();
+          const glintSparkle = Math.random() < 0.14 ? (1.45 + Math.random() * 0.55) : 1.0;
+          const twinkleBoost = (0.85 + 0.45 * Math.sin(timeSec * 7.2 + i * 2.1)) * glintSparkle;
+          if (toneRoll < 0.44) {
+            fxCol[i3] = 2.15 * twinkleBoost;
+            fxCol[i3 + 1] = 1.58 * twinkleBoost;
+            fxCol[i3 + 2] = 0.28 * twinkleBoost;
+          } else if (toneRoll < 0.82) {
+            fxCol[i3] = 2.25 * twinkleBoost;
+            fxCol[i3 + 1] = 1.92 * twinkleBoost;
+            fxCol[i3 + 2] = 1.18 * twinkleBoost;
+          } else {
+            fxCol[i3] = 2.02 * twinkleBoost;
+            fxCol[i3 + 1] = 1.16 * twinkleBoost;
+            fxCol[i3 + 2] = 0.16 * twinkleBoost;
+          }
+
+          // Visible blend of small and medium-sized golden flakes
+          const isMediumFlake = Math.random() < 0.38;
+          fxLife[idx] = 0.92 + Math.random() * 0.18;
+          fxSize[idx] = isMediumFlake
+            ? (2.45 + Math.random() * 1.85)
+            : (1.25 + Math.random() * 1.05);
+          fxMode[idx] = 2;
+        }
+      }
+
+      function updateGoldenSnowfall(dt, timeSec) {
+        if (goldenSnowState.remainingSec <= 0.0) return;
+
+        goldenSnowState.remainingSec = Math.max(0.0, goldenSnowState.remainingSec - dt);
+        const fadeFactor = Math.min(1.0, goldenSnowState.remainingSec / 1.8);
+        const ratePerSec = isIOS ? 360.0 : 540.0;
+        goldenSnowState.spawnCarry += ratePerSec * fadeFactor * dt;
+
+        const toSpawn = Math.floor(goldenSnowState.spawnCarry);
+        if (toSpawn > 0) {
+          goldenSnowState.spawnCarry -= toSpawn;
+          spawnGoldenSnowfallBatch(Math.min(toSpawn, 120), timeSec);
+        }
+      }
+
+      function updateGoldenSnowfall(dt, timeSec) {
+        if (goldenSnowState.remainingSec <= 0.0) return;
+
+        goldenSnowState.remainingSec = Math.max(0.0, goldenSnowState.remainingSec - dt);
+        const fadeFactor = Math.min(1.0, goldenSnowState.remainingSec / 1.0);
+        const ratePerSec = isIOS ? 920.0 : 1450.0;
+        goldenSnowState.spawnCarry += ratePerSec * fadeFactor * dt;
+
+        const toSpawn = Math.floor(goldenSnowState.spawnCarry);
+        if (toSpawn > 0) {
+          goldenSnowState.spawnCarry -= toSpawn;
+          spawnGoldenSnowfallBatch(Math.min(toSpawn, 280), timeSec);
+        }
+      }
+
+      const FW_PALETTES = [
+        [[1.9, 1.4, 0.1], [1.8, 0.2, 0.3]],
+        [[0.2, 1.5, 0.9], [0.35, 0.85, 1.8]],
+        [[1.8, 1.45, 0.2], [1.7, 0.45, 0.85]]
+      ];
+
+      function spawnFirework(x, y, z) {
+        const count = 170;
+        const pal = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
+        const isHeartBurst = Math.random() < 0.35;
+
+        for (let i = 0; i < count; i++) {
+          const idx = fxCursor;
+          fxCursor = (fxCursor + 1) % MAX_FX_PARTICLES;
+          const i3 = idx * 3;
+
+          fxPos[i3] = x;
+          fxPos[i3 + 1] = y;
+          fxPos[i3 + 2] = z;
+
+          if (isHeartBurst) {
+            const t = (i / count) * Math.PI * 2.0;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+            const speed = 0.22 + Math.random() * 0.04;
+            fxVel[i3] = hx * speed;
+            fxVel[i3 + 1] = hy * speed;
+            fxVel[i3 + 2] = (Math.random() - 0.5) * 0.65;
+          } else {
+            const u = Math.random();
+            const v = Math.random();
+            const theta = u * 2.0 * Math.PI;
+            const phi = Math.acos(2.0 * v - 1.0);
+            const speed = 2.4 + Math.random() * 2.5;
+            fxVel[i3] = Math.sin(phi) * Math.cos(theta) * speed;
+            fxVel[i3 + 1] = Math.cos(phi) * speed;
+            fxVel[i3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
+          }
+
+          const c = i % 2 === 0 ? pal[0] : pal[1];
+          fxCol[i3] = c[0];
+          fxCol[i3 + 1] = c[1];
+          fxCol[i3 + 2] = c[2];
+
+          fxLife[idx] = 1.0;
+          fxSize[idx] = 2.1 + Math.random() * 1.6;
+          fxMode[idx] = 0;
+        }
+      }
+
+      function updateDynamicParticles(dt) {
+        let anyActive = false;
+        for (let i = 0; i < MAX_FX_PARTICLES; i++) {
+          if (fxLife[i] > 0.0) {
+            anyActive = true;
+            const i3 = i * 3;
+            fxPos[i3] += fxVel[i3] * dt;
+            fxPos[i3 + 1] += fxVel[i3 + 1] * dt;
+            fxPos[i3 + 2] += fxVel[i3 + 2] * dt;
+
+            if (fxMode[i] === 1) {
+              fxVel[i3] *= 0.94;
+              fxVel[i3 + 1] = fxVel[i3 + 1] * 0.975 - 3.65 * dt;
+              fxVel[i3 + 2] *= 0.94;
+
+              if (fxPos[i3 + 1] < 0.02) {
+                fxPos[i3 + 1] = 0.02;
+                fxVel[i3 + 1] = Math.abs(fxVel[i3 + 1]) * 0.25;
+                fxVel[i3] *= 1.3;
+                fxVel[i3 + 2] *= 1.3;
+              }
+              fxLife[i] = Math.max(0.0, fxLife[i] - dt * 0.36);
+            } else if (fxMode[i] === 2) {
+              // Golden Snowfall: multi-speed descent, gentle lateral sway, and sparkling glints
+              const swayPhase = i * 1.17 + fxPos[i3 + 1] * 1.35;
+              fxVel[i3] += Math.sin(swayPhase) * 0.72 * dt;
+              fxVel[i3] *= 0.986;
+              fxVel[i3 + 1] = Math.max(-4.1, Math.min(-0.65, fxVel[i3 + 1] * 0.996 - 0.18 * dt));
+              fxVel[i3 + 2] += Math.cos(swayPhase * 0.8) * 0.38 * dt;
+              fxVel[i3 + 2] *= 0.986;
+
+              const glintWave = Math.pow(Math.max(0.0, Math.sin(fxLife[i] * 22.0 + i * 3.1)), 6.0) * 0.35;
+              const twinkle = 0.76 + 0.38 * Math.sin(fxLife[i] * 28.0 + i * 2.3) + glintWave;
+              if (fxCol[i3] > 0.01) {
+                fxCol[i3 + 1] = Math.min(2.6, fxCol[i3 + 1] * (0.995 + 0.008 * twinkle));
+              }
+
+              if (fxPos[i3 + 1] < -0.35) {
+                fxLife[i] = Math.max(0.0, fxLife[i] - dt * 1.6);
+              } else {
+                fxLife[i] = Math.max(0.0, fxLife[i] - dt * 0.14);
+              }
+            } else {
+              fxVel[i3] *= 0.965;
+              fxVel[i3 + 1] = fxVel[i3 + 1] * 0.965 - 1.45 * dt;
+              fxVel[i3 + 2] *= 0.965;
+              fxLife[i] = Math.max(0.0, fxLife[i] - dt * 0.58);
+            }
+          }
+        }
+        if (anyActive) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, fxPosBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, fxPos);
+          gl.bindBuffer(gl.ARRAY_BUFFER, fxLifeBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, fxLife);
+          gl.bindBuffer(gl.ARRAY_BUFFER, fxColBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, fxCol);
+          gl.bindBuffer(gl.ARRAY_BUFFER, fxSizeBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, fxSize);
+        }
+        return anyActive;
+      }
+
+      // =========================================================================
+      // 7. CAMERA, ORBIT CONTROLS & RENDER TARGET PIPELINE
+      // =========================================================================
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad * 0.5);
+        const nf = 1.0 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function mat4LookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+
+        let yx = zy * xz - zz * xy;
+        let yy = zz * xx - zx * xz;
+        let yz = zx * xy - zy * xx;
+
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      }
+
+      function mat4Multiply(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c * 4 + r] =
+              a[0 * 4 + r] * b[c * 4 + 0] +
+              a[1 * 4 + r] * b[c * 4 + 1] +
+              a[2 * 4 + r] * b[c * 4 + 2] +
+              a[3 * 4 + r] * b[c * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      const renderer = {
+        pixelRatio: 1,
+        setPixelRatio(pr) {
+          this.pixelRatio = pr;
+          width = Math.max(1, Math.floor(window.innerWidth * pr));
+          height = Math.max(1, Math.floor(window.innerHeight * pr));
+          canvas.width = width;
+          canvas.height = height;
+        }
+      };
+
+      let rtScene = null;
+      let rtBright = null;
+      let rtBloomPing = [];
+      let rtBloomPong = [];
+      let width = 1;
+      let height = 1;
+
+      function resizePipeline() {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        destroyRenderTarget(rtScene);
+        destroyRenderTarget(rtBright);
+        rtBloomPing.forEach(destroyRenderTarget);
+        rtBloomPong.forEach(destroyRenderTarget);
+        rtBloomPing = [];
+        rtBloomPong = [];
+
+        rtScene = createRenderTarget(width, height);
+        rtBright = createRenderTarget(Math.max(1, width >> 1), Math.max(1, height >> 1));
+
+        let bw = Math.max(1, width >> 1);
+        let bh = Math.max(1, height >> 1);
+        for (let level = 0; level < 4; level++) {
+          bw = Math.max(1, bw >> 1);
+          bh = Math.max(1, bh >> 1);
+          rtBloomPing.push(createRenderTarget(bw, bh));
+          rtBloomPong.push(createRenderTarget(bw, bh));
+        }
+      }
+
+      window.addEventListener('resize', resizePipeline);
+      resizePipeline();
+
+      // =========================================================================
+      // 8. STATE MACHINE & CONTROLS
+      // =========================================================================
+      const controls = {
+        enableZoom: true,
+        minDistance: 5.5,
+        maxDistance: 36.0
+      };
+
+      const state = {
+        isTreeMode: false,
+        morphProgress: 0.0, // 0.0 = Galaxy, 1.0 = Tree
+        resonance: 0.0,
+        camAzimuth: 0.0,
+        camElevation: 0.18, // Majestic locked tilt angle
+        camDistance: 13.5,
+        targetAzimuth: 0.0,
+        targetElevation: 0.18,
+        targetDistance: 13.5,
+        azimuthVel: 0.0,
+        elevationVel: 0.0,
+        isDragging: false,
+        dragMoved: false,
+        lastX: 0,
+        lastY: 0,
+        pinchStartDist: 0,
+        pinchStartCamDist: 13.5,
+        autoIntroFireworkDone: false
+      };
+
+      let holdTimer = null;
+      let holdTriggered = false;
+      let treeTapCount = 0;
+      let firstTreeTapTime = 0;
+      let goldenSnowTriggered = false;
+
+      function clearTreeHold() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+
+      function isTreeHit(clientX, clientY) {
+        if (!state.isTreeMode) return false;
+        const nx = (clientX / window.innerWidth) * 2.0 - 1.0;
+        const ny = 1.0 - (clientY / window.innerHeight) * 2.0;
+        // Project tree bounding volume (base Y=0.45 to crown star Y=7.9, radius ~2.85) into NDC
+        const target = [0.0, 3.6, 0.0];
+        const camX = target[0] + state.camDistance * Math.cos(state.camElevation) * Math.sin(state.camAzimuth);
+        const camY = Math.max(0.45, target[1] + state.camDistance * Math.sin(state.camElevation));
+        const camZ = target[2] + state.camDistance * Math.cos(state.camElevation) * Math.cos(state.camAzimuth);
+        const eye = [camX, camY, camZ];
+        const aspect = width / Math.max(1, height);
+        const proj = mat4Perspective((46 * Math.PI) / 180, aspect, 0.1, 150.0);
+        const view = mat4LookAt(eye, target, [0, 1, 0]);
+        const vp = mat4Multiply(proj, view);
+
+        function projectPoint(wx, wy, wz) {
+          const cx = vp[0] * wx + vp[4] * wy + vp[8] * wz + vp[12];
+          const cy = vp[1] * wx + vp[5] * wy + vp[9] * wz + vp[13];
+          const cw = vp[3] * wx + vp[7] * wy + vp[11] * wz + vp[15];
+          const invW = cw !== 0 ? 1.0 / cw : 1.0;
+          return { x: cx * invW, y: cy * invW };
+        }
+
+        const topPt = projectPoint(0, TREE_BASE_Y + TREE_HEIGHT + 0.45, 0);
+        const botPt = projectPoint(0, TREE_BASE_Y, 0);
+        const leftPt = projectPoint(-2.75 * Math.cos(state.camAzimuth), 2.2, 2.75 * Math.sin(state.camAzimuth));
+        const rightPt = projectPoint(2.75 * Math.cos(state.camAzimuth), 2.2, -2.75 * Math.sin(state.camAzimuth));
+
+        const minY = Math.min(topPt.y, botPt.y) - 0.06;
+        const maxY = Math.max(topPt.y, botPt.y) + 0.08;
+        const halfW = Math.max(0.18, Math.abs(rightPt.x - leftPt.x) * 0.58);
+
+        return Math.abs(nx) <= halfW && ny >= minY && ny <= maxY;
+      }
+
+      function toggleMorphState() {
+        const wasTreeMode = state.isTreeMode;
+        state.isTreeMode = !state.isTreeMode;
+        resetGoldenSnowTapCounter();
+
+        if (state.isTreeMode) {
+          goldenSnowState.suppressUntilMorphComplete = true;
+          state.targetDistance = 11.2;
+
+          if (!isMusicPlaying) {
+            playCurrentTrack();
+          }
+
+          setTimeout(() => {
+            if (state.isTreeMode) {
+              state.resonance = 1.0;
+              triggerGoldenWaterfall();
+            }
+          }, 2600);
+
+          if (!state.autoIntroFireworkDone) {
+            state.autoIntroFireworkDone = true;
+            setTimeout(() => spawnFirework(-3.5, 6.2, -3.5), 3100);
+            setTimeout(() => spawnFirework(3.6, 6.7, -4.0), 3500);
+          }
+        } else {
+          if (wasTreeMode) {
+            goldenSnowState.suppressUntilMorphComplete = true;
+          }
+          state.targetDistance = 14.0;
+        }
+      }
+
+      function handlePointerDown(clientX, clientY) {
+        if (isPhotoZoomed) return;
+        clearTreeHold();
+        holdTriggered = false;
+        state.isDragging = true;
+        state.dragMoved = false;
+        state.azimuthVel = 0.0;
+        state.elevationVel = 0.0;
+        state.lastX = clientX;
+        state.lastY = clientY;
+
+        if (isTreeHit(clientX, clientY)) {
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            if (!state.dragMoved && state.isTreeMode && !isPhotoZoomed) {
+              holdTriggered = true;
+              state.isDragging = false;
+              toggleMorphState();
+            }
+          }, 1000);
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        if (!state.isDragging || isPhotoZoomed) return;
+        const dx = clientX - state.lastX;
+        const dy = clientY - state.lastY;
+        if (Math.hypot(dx, dy) > 6) {
+          state.dragMoved = true;
+          clearTreeHold();
+        }
+        const dAz = -dx * 0.0055;
+        const dEl = dy * 0.004;
+        state.azimuthVel = dAz * 18.0;
+        state.elevationVel = dEl * 18.0;
+        state.targetAzimuth += dAz;
+        state.targetElevation = Math.max(0.04, Math.min(0.65, state.targetElevation + dEl));
+        state.lastX = clientX;
+        state.lastY = clientY;
+      }
+
+      function handlePointerUp(clientX, clientY) {
+        clearTreeHold();
+        if (holdTriggered) {
+          holdTriggered = false;
+          state.isDragging = false;
+          treeTapCount = 0;
+          firstTreeTapTime = 0;
+          return;
+        }
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        if (state.dragMoved || isPhotoZoomed) {
+          treeTapCount = 0;
+          firstTreeTapTime = 0;
+          return;
+        }
+
+        if (!state.isTreeMode) {
+          toggleMorphState();
+          return;
+        }
+
+        const nx = (clientX / window.innerWidth) * 2.0 - 1.0;
+        const ny = 1.0 - (clientY / window.innerHeight) * 2.0;
+
+        const cosA = Math.cos(state.camAzimuth);
+        const sinA = Math.sin(state.camAzimuth);
+        const hitStar = Math.abs(nx) < 0.14 && ny > 0.34 && ny < 0.62;
+        const hitTree = isTreeHit(clientX, clientY);
+
+        if (hitStar) {
+          const now = performance.now();
+          if (treeTapCount === 0 || (now - firstTreeTapTime) > 5000) {
+            treeTapCount = 1;
+            firstTreeTapTime = now;
+          } else {
+            treeTapCount += 1;
+          }
+          if (treeTapCount >= 10) {
+            goldenSnowTriggered = true;
+            treeTapCount = 0;
+            firstTreeTapTime = 0;
+          }
+          state.resonance = 1.0;
+          triggerGoldenWaterfall();
+          spawnOrnamentSparkle(0.0, TREE_BASE_Y + TREE_HEIGHT + 0.42, 0.0);
+          showToast('⭐ Starlight Cascade Across the Tree');
+        } else if (hitTree) {
+          const now = performance.now();
+          if (treeTapCount === 0 || (now - firstTreeTapTime) > 5000) {
+            treeTapCount = 1;
+            firstTreeTapTime = now;
+          } else {
+            treeTapCount += 1;
+          }
+          if (treeTapCount >= 10) {
+            goldenSnowTriggered = true;
+            treeTapCount = 0;
+            firstTreeTapTime = 0;
+          }
+          const approxY = Math.max(TREE_BASE_Y, Math.min(TREE_BASE_Y + TREE_HEIGHT, 3.6 + ny * 4.2));
+          const approxX = nx * 2.4 * cosA;
+          const approxZ = nx * 2.4 * sinA;
+          state.resonance = 0.92;
+          spawnOrnamentSparkle(approxX, approxY, approxZ);
+          triggerGoldenWaterfall();
+          showToast('✨ Golden Waterfall Cascade');
+        } else {
+          treeTapCount = 0;
+          firstTreeTapTime = 0;
+          const worldX = nx * 6.8 * cosA - (-4.5) * sinA;
+          const worldZ = nx * 6.8 * sinA + (-4.5) * cosA;
+          const worldY = Math.max(3.2, 4.2 + ny * 4.5);
+          spawnFirework(worldX, worldY, worldZ);
+        }
+      }
+
+      canvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', (e) => handlePointerUp(e.clientX, e.clientY));
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2 && controls.enableZoom) {
+          e.preventDefault();
+          clearTreeHold();
+          holdTriggered = false;
+          state.isDragging = false;
+          state.pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          state.pinchStartCamDist = state.targetDistance;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2 && controls.enableZoom && state.pinchStartDist > 0) {
+          e.preventDefault();
+          const currentDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const zoomRatio = state.pinchStartDist / Math.max(10, currentDist);
+          state.targetDistance = Math.max(
+            controls.minDistance,
+            Math.min(controls.maxDistance, state.pinchStartCamDist * zoomRatio)
+          );
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (e.touches.length === 0) {
+          state.pinchStartDist = 0;
+          if (e.changedTouches.length === 1) {
+            handlePointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+          } else {
+            clearTreeHold();
+          }
+        }
+      });
+
+      canvas.addEventListener('touchcancel', () => {
+        clearTreeHold();
+        holdTriggered = false;
+        state.isDragging = false;
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        if (!controls.enableZoom || isPhotoZoomed) return;
+        e.preventDefault();
+        state.targetDistance = Math.max(
+          controls.minDistance,
+          Math.min(controls.maxDistance, state.targetDistance + e.deltaY * 0.008)
+        );
+      }, { passive: false });
+
+      // Clean-Screen Mode: Swipe left to hide UI, swipe right to restore UI
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swipeTracking = false;
+
+      function setCleanScreenMode(clean) {
+        if (clean) {
+          setDrawerOpen(false);
+          setPhotoZoom(false);
+          clearTreeHold();
+          state.isDragging = false;
+        }
+        document.body.classList.toggle('clean-screen', clean);
+      }
+
+      function evaluateHorizontalSwipe(endX, endY) {
+        if (!swipeTracking) return;
+        swipeTracking = false;
+        const dx = endX - swipeStartX;
+        const dy = endY - swipeStartY;
+        if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) {
+            setCleanScreenMode(true);
+          } else if (dx > 0) {
+            setCleanScreenMode(false);
+          }
+        }
+      }
+
+      window.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          swipeStartX = e.touches[0].clientX;
+          swipeStartY = e.touches[0].clientY;
+          swipeTracking = true;
+        } else {
+          swipeTracking = false;
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', (e) => {
+        if (swipeTracking && e.changedTouches && e.changedTouches.length > 0) {
+          evaluateHorizontalSwipe(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        } else {
+          swipeTracking = false;
+        }
+      }, { passive: true });
+
+      window.addEventListener('mousedown', (e) => {
+        if (e.button === 0) {
+          swipeStartX = e.clientX;
+          swipeStartY = e.clientY;
+          swipeTracking = true;
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (swipeTracking && e.button === 0) {
+          evaluateHorizontalSwipe(e.clientX, e.clientY);
+        }
+      });
+
+      // =========================================================================
+      // 9. RENDER LOOP
+      // =========================================================================
+      const emptyVAO = gl.createVertexArray();
+      let lastTime = performance.now();
+
+      const locSky = {
+        uTime: gl.getUniformLocation(progSky, 'uTime'),
+        uResolution: gl.getUniformLocation(progSky, 'uResolution'),
+        uCamRot: gl.getUniformLocation(progSky, 'uCamRot'),
+        uFov: gl.getUniformLocation(progSky, 'uFov'),
+        uResonance: gl.getUniformLocation(progSky, 'uResonance')
+      };
+
+      const locFloor = {
+        uViewProj: gl.getUniformLocation(progFloor, 'uViewProj'),
+        uTime: gl.getUniformLocation(progFloor, 'uTime'),
+        uCamPos: gl.getUniformLocation(progFloor, 'uCamPos'),
+        uMorph: gl.getUniformLocation(progFloor, 'uMorph'),
+        uResonance: gl.getUniformLocation(progFloor, 'uResonance')
+      };
+
+      const locPart = {
+        uViewProj: gl.getUniformLocation(progParticles, 'uViewProj'),
+        uTime: gl.getUniformLocation(progParticles, 'uTime'),
+        uMorph: gl.getUniformLocation(progParticles, 'uMorph'),
+        uResonance: gl.getUniformLocation(progParticles, 'uResonance'),
+        uPixelRatio: gl.getUniformLocation(progParticles, 'uPixelRatio'),
+        uScreenHeight: gl.getUniformLocation(progParticles, 'uScreenHeight')
+      };
+
+      const locFw = {
+        uViewProj: gl.getUniformLocation(progFireworks, 'uViewProj'),
+        uScreenHeight: gl.getUniformLocation(progFireworks, 'uScreenHeight')
+      };
+
+      const locBright = {
+        uSceneTex: gl.getUniformLocation(progBright, 'uSceneTex'),
+        uThreshold: gl.getUniformLocation(progBright, 'uThreshold')
+      };
+
+      const locBlur = {
+        uTex: gl.getUniformLocation(progBlur, 'uTex'),
+        uDirection: gl.getUniformLocation(progBlur, 'uDirection')
+      };
+
+      const locComp = {
+        uSceneTex: gl.getUniformLocation(progComposite, 'uSceneTex'),
+        uBloom0: gl.getUniformLocation(progComposite, 'uBloom0'),
+        uBloom1: gl.getUniformLocation(progComposite, 'uBloom1'),
+        uBloom2: gl.getUniformLocation(progComposite, 'uBloom2'),
+        uBloom3: gl.getUniformLocation(progComposite, 'uBloom3'),
+        uBloomStrength: gl.getUniformLocation(progComposite, 'uBloomStrength')
+      };
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) * 0.001);
+        lastTime = now;
+        const timeSec = now * 0.001;
+
+        const MORPH_DURATION = 3.0;
+        if (state.isTreeMode) {
+          state.morphProgress = Math.min(1.0, state.morphProgress + dt / MORPH_DURATION);
+          if (state.morphProgress >= 0.98) {
+            goldenSnowState.suppressUntilMorphComplete = false;
+          }
+        } else {
+          state.morphProgress = Math.max(0.0, state.morphProgress - dt / MORPH_DURATION);
+          if (state.morphProgress <= 0.02) {
+            goldenSnowState.suppressUntilMorphComplete = false;
+          }
+        }
+
+        // Expire stale 8-tap window even between taps
+        if (
+          goldenSnowState.tapTimestamps.length > 0 &&
+          now - goldenSnowState.tapTimestamps[0] > GOLDEN_SNOW_WINDOW_MS
+        ) {
+          resetGoldenSnowTapCounter();
+        }
+
+        // Consume 8-tap trigger flag to start the 5-second golden snowfall effect
+        if (goldenSnowTriggered) {
+          goldenSnowTriggered = false;
+          goldenSnowState.remainingSec = GOLDEN_SNOW_DURATION_SEC;
+          goldenSnowState.spawnCarry = 0.0;
+          spawnGoldenSnowfallBatch(isIOS ? 1450 : 2300, timeSec);
+        }
+        state.camAzimuth += (state.targetAzimuth - state.camAzimuth) * (1.0 - Math.exp(-dt * 5.0));
+        state.camElevation += (state.targetElevation - state.camElevation) * (1.0 - Math.exp(-dt * 5.0));
+        state.camDistance += (state.targetDistance - state.camDistance) * (1.0 - Math.exp(-dt * 5.0));
+
+        if (state.resonance > 0.0) {
+          state.resonance = Math.max(0.0, state.resonance - dt * 0.45);
+        }
+
+        updateGoldenSnowfall(dt, timeSec);
+        const hasDynamicFx = updateDynamicParticles(dt);
+
+        const target = [0.0, 3.6, 0.0];
+        const camX = target[0] + state.camDistance * Math.cos(state.camElevation) * Math.sin(state.camAzimuth);
+        const camY = Math.max(0.45, target[1] + state.camDistance * Math.sin(state.camElevation));
+        const camZ = target[2] + state.camDistance * Math.cos(state.camElevation) * Math.cos(state.camAzimuth);
+        const eye = [camX, camY, camZ];
+
+        const aspect = width / Math.max(1, height);
+        const proj = mat4Perspective((46 * Math.PI) / 180, aspect, 0.1, 150.0);
+        const view = mat4LookAt(eye, target, [0, 1, 0]);
+        const viewProj = mat4Multiply(proj, view);
+
+        const camRotMat3 = new Float32Array([
+          view[0], view[4], view[8],
+          view[1], view[5], view[9],
+          view[2], view[6], view[10]
+        ]);
+
+        // PASS 1: Scene
+        gl.bindFramebuffer(gl.FRAMEBUFFER, rtScene.fbo);
+        gl.viewport(0, 0, rtScene.width, rtScene.height);
+        gl.clearDepth(1.0);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+
+        // 1A. Sky & Aurora
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.BLEND);
+        gl.useProgram(progSky);
+        gl.bindVertexArray(emptyVAO);
+        gl.uniform1f(locSky.uTime, timeSec);
+        gl.uniform2f(locSky.uResolution, rtScene.width, rtScene.height);
+        gl.uniformMatrix3fv(locSky.uCamRot, false, camRotMat3);
+        gl.uniform1f(locSky.uFov, Math.tan((46 * Math.PI) / 360));
+        gl.uniform1f(locSky.uResonance, state.resonance);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // 1B. Snow Floor at Y = 0.0
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.useProgram(progFloor);
+        gl.bindVertexArray(emptyVAO);
+        gl.uniformMatrix4fv(locFloor.uViewProj, false, viewProj);
+        gl.uniform1f(locFloor.uTime, timeSec);
+        gl.uniform3f(locFloor.uCamPos, camX, camY, camZ);
+        gl.uniform1f(locFloor.uMorph, state.morphProgress);
+        gl.uniform1f(locFloor.uResonance, state.resonance);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // 1C. 3D Particles
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+        gl.useProgram(progParticles);
+        gl.bindVertexArray(particleVAO);
+        gl.uniformMatrix4fv(locPart.uViewProj, false, viewProj);
+        gl.uniform1f(locPart.uTime, timeSec);
+        gl.uniform1f(locPart.uMorph, state.morphProgress);
+        gl.uniform1f(locPart.uResonance, state.resonance);
+        gl.uniform1f(locPart.uPixelRatio, renderer.pixelRatio);
+        gl.uniform1f(locPart.uScreenHeight, rtScene.height);
+        gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
+
+        // 1D. Fireworks & Waterfall FX
+        if (hasDynamicFx) {
+          gl.blendFunc(gl.ONE, gl.ONE);
+          gl.useProgram(progFireworks);
+          gl.bindVertexArray(fireworkVAO);
+          gl.uniformMatrix4fv(locFw.uViewProj, false, viewProj);
+          gl.uniform1f(locFw.uScreenHeight, rtScene.height);
+          gl.drawArrays(gl.POINTS, 0, MAX_FX_PARTICLES);
+        }
+
+        gl.disable(gl.BLEND);
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+
+        // PASS 2: HDR Bright Pass
+        gl.bindFramebuffer(gl.FRAMEBUFFER, rtBright.fbo);
+        gl.viewport(0, 0, rtBright.width, rtBright.height);
+        gl.useProgram(progBright);
+        gl.bindVertexArray(emptyVAO);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, rtScene.tex);
+        gl.uniform1i(locBright.uSceneTex, 0);
+        gl.uniform1f(locBright.uThreshold, 0.94);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // PASS 3: 4-Level Gaussian Bloom
+        gl.useProgram(progBlur);
+        let inputTex = rtBright.tex;
+        for (let lvl = 0; lvl < 4; lvl++) {
+          const ping = rtBloomPing[lvl];
+          const pong = rtBloomPong[lvl];
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, ping.fbo);
+          gl.viewport(0, 0, ping.width, ping.height);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, inputTex);
+          gl.uniform1i(locBlur.uTex, 0);
+          gl.uniform2f(locBlur.uDirection, 1.0 / ping.width, 0.0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, pong.fbo);
+          gl.viewport(0, 0, pong.width, pong.height);
+          gl.bindTexture(gl.TEXTURE_2D, ping.tex);
+          gl.uniform2f(locBlur.uDirection, 0.0, 1.0 / pong.height);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          inputTex = pong.tex;
+        }
+
+        // PASS 4: Final Screen Composite & ACES Tone Mapping
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, width, height);
+        gl.useProgram(progComposite);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, rtScene.tex);
+        gl.uniform1i(locComp.uSceneTex, 0);
+
+        for (let lvl = 0; lvl < 4; lvl++) {
+          gl.activeTexture(gl.TEXTURE1 + lvl);
+          gl.bindTexture(gl.TEXTURE_2D, rtBloomPong[lvl].tex);
+        }
+        gl.uniform1i(locComp.uBloom0, 1);
+        gl.uniform1i(locComp.uBloom1, 2);
+        gl.uniform1i(locComp.uBloom2, 3);
+        gl.uniform1i(locComp.uBloom3, 4);
+        gl.uniform1f(locComp.uBloomStrength, 0.56 + state.resonance * 0.20);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
