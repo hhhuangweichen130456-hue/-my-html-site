@@ -1,274 +1,65 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Merry Christmas, Rainy</title>
-    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
-    <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #020205; font-family: 'Playfair Display', serif; }
-        #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
-        
-        .ui-layer {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 10; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
-            padding: 8% 0 6% 0; box-sizing: border-box;
-        }
-
-        #main-title {
-            font-family: 'Great Vibes', cursive; font-size: 4rem; color: #fff;
-            text-align: center; margin: 0; text-shadow: 0 0 20px rgba(255, 215, 0, 0.9), 0 0 50px rgba(255, 100, 0, 0.6);
-            opacity: 0; transform: translateY(-30px); transition: all 3s ease;
-        }
-
-        #text-container {
-            width: 90%; text-align: center; margin: 0 auto;
-            opacity: 0; transform: translateY(30px); transition: all 3s ease 1s;
-        }
-        .quote { font-size: 0.85rem; font-style: italic; color: #aaddff; margin-bottom: 15px; text-shadow: 0 0 10px #000; }
-        .main-text { font-size: 1rem; line-height: 1.8; color: rgba(255,255,255,0.95); text-shadow: 0 2px 15px #000; }
-
-        #hint {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            color: rgba(255, 255, 255, 0.6); font-size: 0.8rem; letter-spacing: 10px;
-            z-index: 10; pointer-events: none; transition: opacity 1s; animation: pulse 2s infinite alternate;
-        }
-        @keyframes pulse { 0% { opacity: 0.1; } 100% { opacity: 1; text-shadow: 0 0 10px #fff; } }
-    </style>
-</head>
-<body>
-
-    <div id="hint">TAP TO GATHER</div>
-    
-    <div class="ui-layer" id="ui-box">
-        <h1 id="main-title">Merry Christmas, Rainy</h1>
-        <div id="text-container">
-            <div class="quote">(1 Corinthians 13:4, 7-8)</div>
-            <div class="main-text">
-                "Love is patient and is kind; love doesn't envy. Love doesn't brag, is not proud… bears all things, believes all things, hopes all things, endures all things. Love never fails."
-                <br><br>
-                Merry Christmas! In the new year, I'll keep loving you this way: cherishing you and staying by your side. May our love be like the lights on a Christmas tree, always warm and shining bright.
-            </div>
-        </div>
-    </div>
-
-    <div id="canvas-container"></div>
-
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
-
-    <script type="module">
-        import * as THREE from 'three';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x020205, 0.01);
-
-        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
-        // 采用俯视倾斜角，展现3D厚度
-        camera.position.set(0, 15, 35);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        container.appendChild(renderer.domElement);
-
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.enablePan = false;
-        controls.minDistance = 20;
-        controls.maxDistance = 80;
-
-        // 高亮发光贴图
-        function getGlowTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 64; canvas.height = 64;
-            const ctx = canvas.getContext('2d');
-            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-            gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.8)');
-            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
-            return new THREE.CanvasTexture(canvas);
-        }
-        const glowTex = getGlowTexture();
-
-        // 核心数据
-        const COUNT = 80000; // 8万粒子，足够形成星云质感
-        const geometry = new THREE.BufferGeometry();
-        const pos = new Float32Array(COUNT * 3);
-        const col = new Float32Array(COUNT * 3);
-        
-        const galaxyPos = new Float32Array(COUNT * 3);
-        const treePos = new Float32Array(COUNT * 3);
-
-        // 提取高级色号 (避免脏乱差)
-        const cGold = new THREE.Color('#ffaa00');   // 核心金
-        const cPink = new THREE.Color('#ff0066');   // 中间粉
-        const cBlue = new THREE.Color('#0033ff');   // 边缘蓝
-        const cWhite = new THREE.Color('#ffffff');  // 星点白
-
-        const treeH = 30;
-        const baseY = -15;
-
-        for (let i = 0; i < COUNT; i++) {
-            const i3 = i * 3;
-
-            // === 1. 银河算法 (Three.js Journey 满分版) ===
-            const r = Math.random() * 25; // 半径
-            const branchAngle = (i % 3) * (Math.PI * 2 / 3); // 3条悬臂
-            const spinAngle = r * 0.8; // 螺旋扭曲
-            
-            // 突破二维：产生极强的3D厚度和随机毛刺感
-            const randomX = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 2 * r;
-            const randomY = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 2 * r * 0.5; // Y轴稍扁
-            const randomZ = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 2 * r;
-
-            galaxyPos[i3] = Math.cos(branchAngle + spinAngle) * r + randomX;
-            galaxyPos[i3+1] = randomY;
-            galaxyPos[i3+2] = Math.sin(branchAngle + spinAngle) * r + randomZ;
-
-            pos[i3] = galaxyPos[i3]; pos[i3+1] = galaxyPos[i3+1]; pos[i3+2] = galaxyPos[i3+2];
-
-            // 银河颜色 (内外渐变)
-            let mixedColor = cGold.clone();
-            if (r > 12) {
-                mixedColor.lerp(cBlue, (r - 12) / 13);
+// ... existing code ...
+          } else if (smFrac < 0.78) {
+            // Upper head snowball (Y = ~0.74 to ~1.28)
+            const rHead = 0.27;
+            const cy = 1.01;
+            const u = rand() * 2.0 - 1.0;
+            const phi = rand() * Math.PI * 2.0;
+            const rad = rHead * (0.45 + 0.55 * Math.cbrt(rand()));
+            const st = Math.sqrt(Math.max(0.0, 1.0 - u * u));
+            lx = rad * st * Math.cos(phi);
+            ly = cy + rad * u;
+            lz = rad * st * Math.sin(phi);
+            const shade = 0.80 + 0.26 * (0.5 + 0.5 * u);
+            sr = SNOWMAN_WHITE[0] * shade;
+            sg = SNOWMAN_WHITE[1] * shade;
+            sb = SNOWMAN_WHITE[2] * shade;
+            sShape = 1;
+            sSize = 1.8;
+          } else if (smFrac < 0.90) {
+            // Tiny red scarf wrapped around neck with a cute hanging tail
+            const isTail = smFrac > 0.865;
+            if (!isTail) {
+              const ang = rand() * Math.PI * 2.0;
+              const bandR = 0.235 + (rand() - 0.5) * 0.025;
+              lx = Math.cos(ang) * bandR;
+              ly = 0.77 + (rand() - 0.5) * 0.075;
+              lz = Math.sin(ang) * bandR;
             } else {
-                mixedColor.lerp(cPink, r / 12);
+              const tProg = rand();
+              lx = 0.11 + tProg * 0.05;
+              ly = 0.75 - tProg * 0.22;
+              lz = 0.19 + (rand() - 0.5) * 0.04;
             }
-
-            // === 2. 圣诞树算法 ===
-            const t = Math.pow(Math.random(), 0.8);
-            const y = baseY + t * treeH;
-            // 锯齿波生成松枝
-            const jagged = Math.abs(Math.sin(t * Math.PI * 15)) * 2.5;
-            const maxR = (1 - t) * 12 + jagged;
-            const a = Math.random() * Math.PI * 2;
-            const rad = maxR * Math.sqrt(Math.random());
-
-            treePos[i3] = Math.cos(a) * rad;
-            treePos[i3+1] = y;
-            treePos[i3+2] = Math.sin(a) * rad;
-
-            // 树颜色覆盖 (树形成时，85%变暗绿，15%保留金红)
-            if (i > COUNT * 0.85) {
-                mixedColor = Math.random() > 0.5 ? cGold : cPink;
-            } else if (Math.random() > 0.8) {
-                mixedColor = cWhite;
+            sr = SNOWMAN_SCARF[0];
+            sg = SNOWMAN_SCARF[1];
+            sb = SNOWMAN_SCARF[2];
+            sShape = 3;
+            sSize = 1.75;
+            sRole = 0.35;
+          } else if (smFrac < 0.945) {
+// ... existing code ...
+          } else if (smFrac < 0.985) {
+            // Cute black eyes & tiny smile dots
+            const eyeSide = rand() < 0.5 ? -1.0 : 1.0;
+            const isSmile = rand() < 0.35;
+            if (!isSmile) {
+              const ang = rand() * Math.PI * 2.0;
+              const er = 0.026 * Math.sqrt(rand());
+              lx = eyeSide * 0.088 + Math.cos(ang) * er;
+              ly = 1.085 + Math.sin(ang) * er;
+              lz = 0.252;
             } else {
-                mixedColor = new THREE.Color('#001a11'); // 极暗冷杉绿
+              const sAng = (rand() - 0.5) * 1.1;
+              lx = Math.sin(sAng) * 0.085;
+              ly = 0.935 + Math.cos(sAng) * 0.022;
+              lz = 0.252;
             }
-
-            col[i3] = mixedColor.r; col[i3+1] = mixedColor.g; col[i3+2] = mixedColor.b;
-        }
-
-        geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-
-        // 材质：关键点！放大粒子并开启柔和发光
-        const mat = new THREE.PointsMaterial({
-            size: 0.6, // 放大粒子，拒绝灰尘感
-            map: glowTex,
-            vertexColors: true,
-            transparent: true,
-            opacity: 0.9,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-        });
-
-        const particles = new THREE.Points(geometry, mat);
-        scene.add(particles);
-
-        // --- 音效与交互 ---
-        let audioCtx;
-        function initAudio() {
-            if (audioCtx) return;
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const notes = [261.63, 329.63, 392.00, 523.25];
-            let idx = 0;
-            setInterval(() => {
-                if(!audioCtx || audioCtx.state === 'suspended') return;
-                const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-                osc.type = 'sine'; osc.frequency.value = notes[idx % notes.length];
-                gain.gain.setValueAtTime(0, audioCtx.currentTime);
-                gain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.2);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 4);
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.start(); osc.stop(audioCtx.currentTime + 4);
-                idx++;
-            }, 1000);
-        }
-
-        let isTree = false;
-        let progress = 0;
-        let time = 0;
-        const hint = document.getElementById('hint');
-        const uiBox = document.getElementById('ui-box');
-
-        window.addEventListener('pointerdown', () => {
-            initAudio();
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-            isTree = !isTree;
-            if(isTree) {
-                hint.style.opacity = '0';
-                uiBox.classList.add('active');
-                controls.autoRotate = true;
-                controls.autoRotateSpeed = 0.5;
-            } else {
-                hint.style.opacity = '1';
-                uiBox.classList.remove('active');
-                controls.autoRotate = false;
-            }
-        });
-
-        // --- 渲染循环 ---
-        const posArr = geometry.attributes.position.array;
-
-        function animate() {
-            requestAnimationFrame(animate);
-            time += 0.01;
-            controls.update();
-
-            const target = isTree ? 1 : 0;
-            progress += (target - progress) * 0.03;
-
-            for (let i = 0; i < COUNT; i++) {
-                const i3 = i * 3;
-                const tx = galaxyPos[i3] * (1 - progress) + treePos[i3] * progress;
-                const ty = galaxyPos[i3+1] * (1 - progress) + treePos[i3+1] * progress;
-                const tz = galaxyPos[i3+2] * (1 - progress) + treePos[i3+2] * progress;
-
-                const jitter = Math.sin(time * 5 + i) * 0.05 * progress;
-
-                posArr[i3] += (tx - posArr[i3]) * 0.06;
-                posArr[i3+1] += (ty + jitter - posArr[i3+1]) * 0.06;
-                posArr[i3+2] += (tz - posArr[i3+2]) * 0.06;
-            }
-            geometry.attributes.position.needsUpdate = true;
-
-            if(!isTree) {
-                particles.rotation.y += 0.002; // 银河自转
-            } else {
-                particles.rotation.y += 0.001; // 树自转
-            }
-
-            renderer.render(scene, camera);
-        }
-        animate();
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    </script>
-</body>
-</html>
+            sr = SNOWMAN_BLACK[0];
+            sg = SNOWMAN_BLACK[1];
+            sb = SNOWMAN_BLACK[2];
+            sShape = 1;
+            sSize = 1.5;
+            sRole = 0.35;
+          } else {
+// ... existing code ...
